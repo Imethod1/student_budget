@@ -1,0 +1,1930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Budget Manager — Admin Panel UI Mockup</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Fraunces:wght@700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Admin palette — light base, navy structure */
+    --bg:        #f0f2f5;
+    --surface:   #ffffff;
+    --surface2:  #f7f8fa;
+    --border:    #e2e6ed;
+    --border2:   #cdd3dc;
+
+    /* Navy sidebar */
+    --navy:      #0b1f3a;
+    --navy2:     #163354;
+    --navy3:     #1e4068;
+    --navy-text: #c8d8e8;
+    --navy-muted:#7a95b0;
+
+    /* Status semantics — absolute */
+    --critical:  #c62828;
+    --criticalb: #ffebee;
+    --warn:      #e65100;
+    --warnb:     #fff3e0;
+    --ok:        #2e7d32;
+    --okb:       #e8f5e9;
+    --info:      #1565c0;
+    --infob:     #e3f2fd;
+
+    /* Text */
+    --text:      #1a2332;
+    --text2:     #3d4e62;
+    --muted:     #78909c;
+
+    /* Accent for highlights */
+    --accent:    #1565c0;
+    --accentb:   #e3f2fd;
+    --gold:      #f9a825;
+
+    --browser-w: 1040px;
+    --browser-h: 680px;
+    --sidebar-w: 200px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0d0f14;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── PAGE HEADER ─── */
+  .page-header {
+    text-align: center;
+    padding: 60px 20px 40px;
+  }
+  .page-header::after {
+    content: '';
+    display: block;
+    width: 80px;
+    height: 3px;
+    background: linear-gradient(90deg, #1565c0, #22d3ee);
+    margin: 18px auto 0;
+    border-radius: 2px;
+  }
+  .page-header h1 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(28px, 4vw, 48px);
+    font-weight: 900;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, #fff 30%, #60a5fa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .page-header p { color: #6b7590; font-size: 14px; margin-top: 8px; }
+
+  /* ─── SCREENS GRID ─── */
+  .screens-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(1060px, 1fr));
+    gap: 56px 36px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px 40px 80px;
+  }
+
+  .screen-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+  .screen-label { text-align: center; }
+  .screen-label .num {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: #60a5fa;
+    text-transform: uppercase;
+  }
+  .screen-label h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-top: 4px;
+    color: #e8eaf0;
+  }
+  .screen-label p {
+    font-size: 12px;
+    color: #6b7590;
+    margin-top: 4px;
+  }
+
+  /* ─── BROWSER FRAME ─── */
+  .browser {
+    width: var(--browser-w);
+    background: var(--surface);
+    border-radius: 12px;
+    border: 1px solid #2a3044;
+    box-shadow:
+      0 0 0 5px #0a0c10,
+      0 0 0 6px #1e2a3a,
+      0 40px 100px rgba(0,0,0,0.7),
+      inset 0 1px 0 rgba(255,255,255,0.04);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  /* Chrome bar */
+  .browser-chrome {
+    height: 38px;
+    background: #1a1e26;
+    border-bottom: 1px solid #2a3044;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .chrome-dots { display: flex; gap: 6px; }
+  .chrome-dot {
+    width: 11px; height: 11px;
+    border-radius: 50%;
+  }
+  .dot-red   { background: #ff5f57; }
+  .dot-amber { background: #ffbd2e; }
+  .dot-green { background: #28c840; }
+  .chrome-url {
+    flex: 1;
+    background: #0d1117;
+    border: 1px solid #2a3044;
+    border-radius: 6px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    font-size: 11px;
+    color: #6b7590;
+    font-family: 'DM Mono', monospace;
+    max-width: 340px;
+  }
+  .chrome-url .lock { color: #2e7d32; margin-right: 5px; font-size: 10px; }
+  .chrome-actions { display: flex; gap: 8px; }
+  .chrome-btn {
+    width: 22px; height: 22px;
+    border-radius: 4px;
+    background: #252a35;
+    border: 1px solid #2a3044;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: #6b7590;
+  }
+
+  /* ─── ADMIN LAYOUT SHELL ─── */
+  .admin-shell {
+    display: flex;
+    height: var(--browser-h);
+    overflow: hidden;
+  }
+
+  /* ─── SIDEBAR ─── */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--navy);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sidebar-logo {
+    padding: 16px 16px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .logo-icon {
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, #1976d2, #22d3ee);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .logo-text {
+    font-family: 'Fraunces', serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.2;
+  }
+  .logo-sub { font-size: 9px; color: var(--navy-muted); font-weight: 400; }
+
+  .sidebar-section-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--navy-muted);
+    padding: 12px 16px 6px;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--navy-text);
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+  }
+  .nav-link .nl-icon { font-size: 14px; width: 18px; text-align: center; }
+  .nav-link.active {
+    background: rgba(255,255,255,0.08);
+    border-left-color: #60a5fa;
+    color: #fff;
+  }
+  .nav-link.active .nl-icon { color: #60a5fa; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    padding: 12px 14px;
+  }
+  .admin-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .admin-avatar {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #1565c0, #22d3ee);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .admin-info { flex: 1; min-width: 0; }
+  .admin-name { font-size: 11px; font-weight: 600; color: #e8eaf0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .admin-role { font-size: 9px; color: var(--gold); font-weight: 600; letter-spacing: 0.5px; }
+  .logout-btn { font-size: 14px; color: var(--navy-muted); cursor: pointer; }
+
+  /* ─── MAIN CONTENT ─── */
+  .main-content {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    scrollbar-width: thin;
+    scrollbar-color: #cdd3dc transparent;
+  }
+
+  /* Topbar */
+  .topbar {
+    height: 48px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    gap: 12px;
+    flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .topbar-title {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--navy);
+    flex: 1;
+  }
+  .topbar-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 20px;
+    font-size: 10px; font-weight: 700;
+  }
+  .tb-critical { background: var(--criticalb); color: var(--critical); }
+  .tb-warn     { background: var(--warnb);     color: var(--warn); }
+  .tb-ok       { background: var(--okb);       color: var(--ok); }
+  .tb-info     { background: var(--infob);      color: var(--info); }
+  .topbar-search {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 5px 10px;
+    font-size: 11px; color: var(--muted);
+    min-width: 180px;
+  }
+
+  /* Page content area */
+  .page-body {
+    padding: 16px 20px;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ─── SHARED ADMIN COMPONENTS ─── */
+
+  /* Metric cards row */
+  .metric-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .mc-label { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .mc-value { font-family: 'Fraunces', serif; font-size: 24px; font-weight: 900; color: var(--navy); }
+  .mc-sub   { font-size: 10px; color: var(--muted); margin-top: 3px; }
+  .mc-delta { font-size: 10px; font-weight: 700; margin-top: 2px; }
+  .mc-delta.up   { color: var(--ok); }
+  .mc-delta.down { color: var(--critical); }
+  .mc-delta.warn { color: var(--warn); }
+  .metric-card.danger-card { border-color: rgba(198,40,40,0.3); background: var(--criticalb); }
+  .metric-card.danger-card .mc-value { color: var(--critical); }
+
+  /* Two-column layout */
+  .two-col { display: grid; grid-template-columns: 1fr 360px; gap: 12px; }
+  .two-col-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .full-w { grid-column: 1 / -1; }
+
+  /* Panels */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-title {
+    font-size: 12px; font-weight: 700;
+    color: var(--navy);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .panel-actions { display: flex; gap: 6px; }
+  .pa-btn {
+    padding: 4px 10px; border-radius: 6px;
+    font-size: 10px; font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text2);
+    cursor: pointer;
+  }
+  .pa-btn.primary { background: var(--info); border-color: var(--info); color: #fff; }
+  .pa-btn.danger  { background: var(--criticalb); border-color: rgba(198,40,40,0.3); color: var(--critical); }
+
+  /* Status badges */
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 7px; border-radius: 4px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.3px;
+  }
+  .sb-ok       { background: var(--okb);       color: var(--ok); }
+  .sb-warn     { background: var(--warnb);     color: var(--warn); }
+  .sb-critical { background: var(--criticalb); color: var(--critical); }
+  .sb-info     { background: var(--infob);      color: var(--info); }
+  .sb-gray     { background: #f5f5f5;           color: #757575; }
+
+  /* Data table */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    background: var(--surface2);
+    font-size: 10px; font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    padding: 7px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .data-table th .sort-icon { color: var(--border2); margin-left: 3px; }
+  .data-table td {
+    padding: 8px 12px;
+    font-size: 11px;
+    color: var(--text2);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--surface2); }
+  .data-table .td-name { font-weight: 600; color: var(--navy); }
+  .data-table .td-mono { font-family: 'DM Mono', monospace; font-size: 10px; }
+  .data-table .td-actions { display: flex; gap: 4px; }
+  .action-btn {
+    padding: 3px 8px; border-radius: 5px; font-size: 10px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--surface2);
+    color: var(--text2); cursor: pointer;
+  }
+  .action-btn.danger { color: var(--critical); border-color: rgba(198,40,40,0.25); background: var(--criticalb); }
+  .action-btn.warn   { color: var(--warn);     border-color: rgba(230,81,0,0.25);   background: var(--warnb); }
+
+  /* User avatar in table */
+  .user-avatar-sm {
+    width: 26px; height: 26px; border-radius: 7px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: #fff;
+    margin-right: 7px; vertical-align: middle;
+    flex-shrink: 0;
+  }
+
+  /* Toolbar / filter bar */
+  .filter-bar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .filter-input {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 7px; padding: 5px 10px;
+    font-size: 11px; color: var(--muted);
+    flex: 1; max-width: 200px;
+  }
+  .filter-select {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 7px; padding: 5px 10px;
+    font-size: 11px; color: var(--text2);
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* Chart placeholders */
+  .chart-area {
+    padding: 12px 14px;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 3px;
+    position: relative;
+  }
+  .chart-line-svg {
+    width: 100%; height: 80px;
+    overflow: visible;
+  }
+  .sparkbar-row { display: flex; gap: 4px; align-items: flex-end; height: 60px; }
+  .sparkbar {
+    flex: 1; border-radius: 3px 3px 0 0;
+    min-height: 4px;
+  }
+  .chart-x-labels {
+    display: flex; gap: 4px;
+    font-size: 9px; color: var(--muted);
+    padding: 0 0 4px;
+  }
+  .chart-x-labels span { flex: 1; text-align: center; }
+  .chart-legend {
+    display: flex; gap: 12px;
+    padding: 6px 14px 8px;
+    border-top: 1px solid var(--border);
+  }
+  .cl-item { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); }
+  .cl-dot { width: 8px; height: 8px; border-radius: 2px; }
+
+  /* Log rows */
+  .log-row {
+    display: flex; align-items: flex-start;
+    gap: 10px; padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .log-row:last-child { border-bottom: none; }
+  .log-row.critical { background: rgba(198,40,40,0.04); }
+  .log-timestamp { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); white-space: nowrap; min-width: 80px; }
+  .log-sev { min-width: 60px; }
+  .log-msg { flex: 1; color: var(--text2); line-height: 1.4; }
+  .log-user { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); }
+  .log-ack { padding: 2px 7px; border-radius: 4px; font-size: 9px; font-weight: 700; background: var(--criticalb); color: var(--critical); border: 1px solid rgba(198,40,40,0.2); cursor: pointer; white-space: nowrap; }
+
+  /* Timeline events */
+  .timeline-item {
+    display: flex; gap: 10px;
+    padding: 7px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .timeline-item:last-child { border-bottom: none; }
+  .ti-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--border2); flex-shrink: 0; margin-top: 3px;
+  }
+  .ti-dot.ok       { background: var(--ok); }
+  .ti-dot.info     { background: var(--info); }
+  .ti-dot.warn     { background: var(--warn); }
+  .ti-time { color: var(--muted); font-size: 10px; white-space: nowrap; min-width: 70px; font-family: 'DM Mono', monospace; }
+  .ti-event { font-weight: 600; color: var(--navy); }
+  .ti-detail { color: var(--text2); }
+
+  /* Backup status bar */
+  .backup-banner {
+    margin: 12px 14px 0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; font-weight: 600;
+  }
+  .backup-banner.ok     { background: var(--okb);      border: 1px solid rgba(46,125,50,0.3); color: var(--ok); }
+  .backup-banner.fail   { background: var(--criticalb); border: 1px solid rgba(198,40,40,0.3); color: var(--critical); }
+
+  /* Two-factor / code input */
+  .totp-boxes {
+    display: flex; gap: 6px; justify-content: center;
+    margin: 10px 0;
+  }
+  .totp-box {
+    width: 36px; height: 44px;
+    background: var(--surface2);
+    border: 2px solid var(--border2);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace; font-size: 20px; font-weight: 700;
+    color: var(--navy);
+  }
+  .totp-box.active { border-color: var(--info); }
+
+  /* Inline detail row */
+  .detail-pair {
+    display: flex; justify-content: space-between;
+    align-items: center;
+    padding: 7px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .detail-pair:last-child { border-bottom: none; }
+  .dp-label { color: var(--muted); font-weight: 500; }
+  .dp-value { font-weight: 600; color: var(--navy); text-align: right; }
+
+  /* Breadcrumb */
+  .breadcrumb {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 11px; color: var(--muted);
+    padding: 0 0 12px;
+  }
+  .breadcrumb .bc-link { color: var(--info); cursor: pointer; font-weight: 500; }
+  .breadcrumb .bc-sep  { color: var(--border2); }
+  .breadcrumb .bc-cur  { color: var(--navy); font-weight: 600; }
+
+  /* Split layout for login */
+  .login-split {
+    display: grid; grid-template-columns: 1fr 1fr;
+    height: 100%;
+  }
+  .login-left {
+    background: var(--navy);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 40px 32px;
+    gap: 12px;
+  }
+  .login-right {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 40px 36px;
+    background: var(--surface);
+  }
+  .login-form { width: 100%; max-width: 300px; }
+  .lf-title { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 900; color: var(--navy); margin-bottom: 4px; }
+  .lf-sub   { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  .lf-label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .lf-input {
+    width: 100%; background: var(--surface2);
+    border: 1px solid var(--border2); border-radius: 8px;
+    padding: 9px 12px; font-size: 12px; color: var(--text);
+    margin-bottom: 12px; font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .lf-input.focused { border-color: var(--info); }
+  .lf-btn {
+    width: 100%; padding: 10px; border-radius: 8px;
+    font-size: 13px; font-weight: 700;
+    border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .lf-btn-primary { background: var(--info); color: #fff; }
+  .lockout-msg {
+    background: var(--criticalb); border: 1px solid rgba(198,40,40,0.25);
+    border-radius: 7px; padding: 8px 12px;
+    font-size: 11px; color: var(--critical);
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  /* Integrity check */
+  .integrity-ok {
+    background: var(--okb); border: 1px solid rgba(46,125,50,0.3);
+    border-radius: 8px; padding: 10px 14px;
+    margin: 10px 14px;
+    font-size: 11px; color: var(--ok); font-weight: 600;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  /* Pagination */
+  .pagination {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 14px;
+    border-top: 1px solid var(--border);
+    font-size: 11px; color: var(--muted);
+    background: var(--surface2);
+  }
+  .pag-btns { display: flex; gap: 4px; }
+  .pag-btn {
+    padding: 4px 10px; border-radius: 5px;
+    border: 1px solid var(--border); background: var(--surface);
+    font-size: 10px; font-weight: 600; color: var(--text2); cursor: pointer;
+  }
+  .pag-btn.active { background: var(--info); border-color: var(--info); color: #fff; }
+
+  /* Progress bar */
+  .prog-wrap { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 3px; }
+  .pf-ok       { background: var(--ok); }
+  .pf-warn     { background: var(--warn); }
+  .pf-critical { background: var(--critical); }
+  .pf-info     { background: var(--info); }
+
+  /* Alert panels */
+  .alert-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 8px 14px; border-bottom: 1px solid var(--border);
+    font-size: 11px; cursor: pointer;
+  }
+  .alert-item:last-child { border-bottom: none; }
+  .alert-item:hover { background: var(--surface2); }
+  .ai-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+  .ai-dot.critical { background: var(--critical); }
+  .ai-dot.warn     { background: var(--warn); }
+  .ai-dot.info     { background: var(--info); }
+  .ai-text { flex: 1; color: var(--text2); line-height: 1.4; }
+  .ai-time { font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+  /* Mini summary card */
+  .mini-list { padding: 0; }
+  .mini-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-bottom: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .mini-row:last-child { border-bottom: none; }
+  .mini-rank { font-family: 'Fraunces', serif; font-size: 13px; font-weight: 900; color: var(--border2); min-width: 16px; }
+  .mini-name { flex: 1; font-weight: 600; color: var(--navy); }
+  .mini-val  { font-weight: 700; color: var(--text2); font-size: 11px; }
+
+  /* Role tag */
+  .role-super   { background: rgba(21,101,192,0.12); color: var(--info); }
+  .role-support { background: rgba(46,125,50,0.12);  color: var(--ok); }
+
+  /* Slide-in indicator */
+  .slide-indicator {
+    position: absolute; right: 0; top: 0; bottom: 0;
+    width: 280px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    box-shadow: -4px 0 20px rgba(0,0,0,0.08);
+    display: flex; flex-direction: column;
+    font-size: 11px;
+  }
+  .si-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 700; font-size: 12px; color: var(--navy);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .si-close { font-size: 16px; color: var(--muted); cursor: pointer; }
+  .si-body { padding: 12px 16px; flex: 1; }
+  .si-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .si-input {
+    width: 100%; background: var(--surface2);
+    border: 1px solid var(--border2); border-radius: 7px;
+    padding: 8px 10px; font-size: 11px; color: var(--text);
+    margin-bottom: 10px; font-family: 'DM Sans', sans-serif;
+  }
+  .si-select {
+    width: 100%; background: var(--surface2);
+    border: 1px solid var(--border2); border-radius: 7px;
+    padding: 8px 10px; font-size: 11px; color: var(--text);
+    margin-bottom: 12px; font-family: 'DM Sans', sans-serif;
+  }
+
+  /* ─── FLOW FOOTER ─── */
+  .flow-footer {
+    max-width: 1100px;
+    margin: 0 auto 60px;
+    padding: 0 40px;
+  }
+  .flow-box {
+    background: #161a22;
+    border: 1px solid #2a3044;
+    border-radius: 16px;
+    padding: 24px 28px;
+  }
+  .flow-box-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px; font-weight: 900;
+    color: #e8eaf0; margin-bottom: 14px;
+  }
+  .flow-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
+  .flow-chip {
+    border-radius: 8px; padding: 6px 12px;
+    border: 1px solid;
+  }
+  .fc-blue  { background: rgba(21,101,192,0.15); border-color: rgba(21,101,192,0.4); color: #60a5fa; }
+  .fc-plain { background: #1e2330; border-color: #2a3044; color: #c8d8e8; }
+  .fc-red   { background: rgba(198,40,40,0.15); border-color: rgba(198,40,40,0.4); color: #ef9a9a; }
+  .flow-arrow { color: #3d4e62; font-size: 14px; }
+
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Student Budget Manager — Admin Panel</h1>
+  <p>Admin Web App — UI/UX Screen Designs (9 Screens) · React · Desktop-First · Role-Based Access</p>
+</div>
+
+<div class="screens-grid">
+
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SCREEN A01: ADMIN LOGIN -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="screen-card">
+    <div class="screen-label">
+      <div class="num">Screen A01</div>
+      <h2>Admin Login</h2>
+      <p>Split-panel layout. 2FA (TOTP) enforced for all roles. 5-attempt lockout. Separate from student auth.</p>
+    </div>
+    <div class="browser">
+      <div class="browser-chrome">
+        <div class="chrome-dots">
+          <div class="chrome-dot dot-red"></div>
+          <div class="chrome-dot dot-amber"></div>
+          <div class="chrome-dot dot-green"></div>
+        </div>
+        <div class="chrome-url"><span class="lock">🔒</span>admin.budgetmanager.com/login</div>
+        <div class="chrome-actions">
+          <div class="chrome-btn">↺</div>
+          <div class="chrome-btn">⋮</div>
+        </div>
+      </div>
+      <div class="admin-shell" style="height:var(--browser-h);">
+        <div class="login-split">
+
+          <!-- Left navy panel -->
+          <div class="login-left">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px;">
+              <div class="logo-icon">💰</div>
+              <div>
+                <div style="font-family:'Fraunces',serif;font-size:16px;font-weight:900;color:#fff;">Budget Manager</div>
+                <div style="font-size:10px;color:var(--navy-muted);font-weight:500;">Admin Panel · v1.0</div>
+              </div>
+            </div>
+            <div style="font-family:'Fraunces',serif;font-size:22px;font-weight:900;color:#fff;text-align:center;line-height:1.25;margin-bottom:12px;">Internal<br>Management<br>System</div>
+            <div style="font-size:11px;color:var(--navy-muted);text-align:center;line-height:1.7;max-width:200px;">This interface is for authorised personnel only. Unauthorised access is a security violation.</div>
+            <div style="margin-top:28px;display:flex;flex-direction:column;gap:8px;width:100%;">
+              <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--navy-text);">
+                <span style="color:#60a5fa;font-size:13px;">🔐</span> 2FA required for all sessions
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--navy-text);">
+                <span style="color:#60a5fa;font-size:13px;">📋</span> All actions are permanently audited
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--navy-text);">
+                <span style="color:#60a5fa;font-size:13px;">🔒</span> Role-based access control enforced
+              </div>
+            </div>
+          </div>
+
+          <!-- Right form panel -->
+          <div class="login-right">
+            <div class="login-form">
+              <div class="lf-title">Admin Sign In</div>
+              <div class="lf-sub">Enter your credentials to continue</div>
+
+              <div class="lockout-msg" style="display:none;">⚠️ 5 failed attempts — account locked 15 min</div>
+
+              <div class="lf-label">Email Address</div>
+              <div class="lf-input">admin@budgetmanager.com</div>
+
+              <div class="lf-label">Password</div>
+              <div class="lf-input" style="margin-bottom:18px;">
+                <span>••••••••••</span>
+                <span style="color:var(--muted);font-size:14px;">👁</span>
+              </div>
+
+              <button class="lf-btn lf-btn-primary">Continue to Verification →</button>
+
+              <div style="margin-top:18px;background:var(--infob);border:1px solid rgba(21,101,192,0.25);border-radius:8px;padding:12px 14px;">
+                <div style="font-size:10px;font-weight:700;color:var(--info);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Step 2 — Authenticator Code</div>
+                <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Enter the 6-digit code from your authenticator app</div>
+                <div class="totp-boxes">
+                  <div class="totp-box">3</div>
+                  <div class="totp-box">7</div>
+                  <div class="totp-box active"></div>
+                  <div class="totp-box" style="opacity:0.3;"></div>
+                  <div class="totp-box" style="opacity:0.3;"></div>
+                  <div class="totp-box" style="opacity:0.3;"></div>
+                </div>
+                <div style="font-size:10px;color:var(--muted);text-align:center;margin-top:6px;">Code expires in <strong style="color:var(--warn);">18s</strong> · <span style="color:var(--info);cursor:pointer;">Use backup code</span></div>
+              </div>
+
+              <div style="text-align:center;font-size:10px;color:var(--muted);margin-top:14px;">
+                Super Admin · 30 min session &nbsp;|&nbsp; Support Admin · 60 min session
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SCREEN A02: SYSTEM OVERVIEW DASHBOARD -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="screen-card">
+    <div class="screen-label">
+      <div class="num">Screen A02</div>
+      <h2>System Overview Dashboard</h2>
+      <p>First screen post-login. 4 metric cards, 30-day activity chart, live alerts panel, recent registrations</p>
+    </div>
+    <div class="browser">
+      <div class="browser-chrome">
+        <div class="chrome-dots"><div class="chrome-dot dot-red"></div><div class="chrome-dot dot-amber"></div><div class="chrome-dot dot-green"></div></div>
+        <div class="chrome-url"><span class="lock">🔒</span>admin.budgetmanager.com/dashboard</div>
+        <div class="chrome-actions"><div class="chrome-btn">↺</div></div>
+      </div>
+      <div class="admin-shell">
+        <div class="sidebar">
+          <div class="sidebar-logo">
+            <div class="logo-icon">💰</div>
+            <div class="logo-text">Budget Manager<div class="logo-sub">Admin Panel</div></div>
+          </div>
+          <div class="sidebar-section-label">Overview</div>
+          <div class="nav-link active"><span class="nl-icon">📊</span>Dashboard</div>
+          <div class="sidebar-section-label">User Admin</div>
+          <div class="nav-link"><span class="nl-icon">👥</span>Users</div>
+          <div class="nav-link"><span class="nl-icon">💼</span>Budgets</div>
+          <div class="nav-link"><span class="nl-icon">🧾</span>Expenses</div>
+          <div class="sidebar-section-label">System</div>
+          <div class="nav-link"><span class="nl-icon">⚠️</span>Error Logs</div>
+          <div class="nav-link"><span class="nl-icon">💾</span>Backups</div>
+          <div class="nav-link"><span class="nl-icon">🔑</span>Admin Users</div>
+          <div class="sidebar-footer">
+            <div class="admin-pill">
+              <div class="admin-avatar">DR</div>
+              <div class="admin-info">
+                <div class="admin-name">David Rusuli</div>
+                <div class="admin-role">⭐ SUPER ADMIN</div>
+              </div>
+              <div class="logout-btn">⏏</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="main-content">
+          <div class="topbar">
+            <div class="topbar-title">System Overview</div>
+            <span class="topbar-badge tb-ok">● All Systems Normal</span>
+            <div style="font-size:10px;color:var(--muted);margin-left:8px;">Updated 14s ago</div>
+            <div class="topbar-search">🔍 Search anything…</div>
+          </div>
+          <div class="page-body" style="overflow-y:auto;">
+
+            <div class="metric-row">
+              <div class="metric-card">
+                <div class="mc-label">Total Users</div>
+                <div class="mc-value">1,284</div>
+                <div class="mc-delta up">▲ +23 this week</div>
+              </div>
+              <div class="metric-card">
+                <div class="mc-label">Active Budgets</div>
+                <div class="mc-value">1,107</div>
+                <div class="mc-sub">86% of users</div>
+              </div>
+              <div class="metric-card">
+                <div class="mc-label">Expenses Today</div>
+                <div class="mc-value">4,382</div>
+                <div class="mc-delta up">▲ +12% vs yesterday</div>
+              </div>
+              <div class="metric-card" style="border-color:rgba(46,125,50,0.3);">
+                <div class="mc-label">System Uptime</div>
+                <div class="mc-value" style="color:var(--ok);">99.97%</div>
+                <div class="mc-delta up">30-day rolling</div>
+              </div>
+            </div>
+
+            <div class="two-col">
+
+              <!-- Activity chart -->
+              <div class="panel">
+                <div class="panel-header">
+                  <div class="panel-title">📈 30-Day Activity</div>
+                  <div class="panel-actions">
+                    <div class="pa-btn">Export</div>
+                  </div>
+                </div>
+                <div class="chart-area" style="height:100px;">
+                  <svg class="chart-line-svg" viewBox="0 0 580 70" preserveAspectRatio="none">
+                    <!-- Registrations (blue) -->
+                    <polyline points="0,55 20,50 40,48 60,45 80,43 100,40 120,42 140,38 160,35 180,37 200,33 220,30 240,32 260,28 280,25 300,27 320,23 340,20 360,22 380,18 400,15 420,17 440,14 460,12 480,15 500,11 520,9 540,12 560,8 580,6"
+                      fill="none" stroke="#1565c0" stroke-width="2" opacity="0.8"/>
+                    <!-- Expenses (green) -->
+                    <polyline points="0,62 20,60 40,58 60,55 80,52 100,50 120,53 140,48 160,45 180,47 200,43 220,40 240,42 260,38 280,35 300,37 320,33 340,30 360,32 380,28 400,25 420,27 440,24 460,22 480,25 500,21 520,19 540,22 560,18 580,15"
+                      fill="none" stroke="#2e7d32" stroke-width="2" opacity="0.8"/>
+                    <!-- Logins (navy) -->
+                    <polyline points="0,68 20,65 40,63 60,60 80,58 100,56 120,59 140,54 160,51 180,53 200,49 220,46 240,48 260,44 280,41 300,43 320,39 340,36 360,38 380,34 400,31 420,33 440,30 460,28 480,31 500,27 520,25 540,28 560,24 580,21"
+                      fill="none" stroke="#546e7a" stroke-width="1.5" opacity="0.6"/>
+                  </svg>
+                  <div class="chart-x-labels">
+                    <span>1 Feb</span><span></span><span>8 Feb</span><span></span><span>15 Feb</span><span></span><span>22 Feb</span><span></span><span>1 Mar</span><span></span><span>Today</span>
+                  </div>
+                </div>
+                <div class="chart-legend">
+                  <div class="cl-item"><div class="cl-dot" style="background:#1565c0;"></div>Registrations</div>
+                  <div class="cl-item"><div class="cl-dot" style="background:#2e7d32;"></div>Expenses</div>
+                  <div class="cl-item"><div class="cl-dot" style="background:#546e7a;"></div>Logins</div>
+                </div>
+              </div>
+
+              <!-- Alerts panel -->
+              <div class="panel" style="display:flex;flex-direction:column;">
+                <div class="panel-header">
+                  <div class="panel-title">🔔 Active Alerts</div>
+                  <span class="topbar-badge tb-ok" style="font-size:9px;">All Clear</span>
+                </div>
+                <div style="padding:10px 14px;font-size:11px;color:var(--muted);text-align:center;flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px;">
+                  <div style="font-size:24px;">✅</div>
+                  <div style="font-weight:600;color:var(--ok);">No active alerts</div>
+                  <div>All systems operating normally</div>
+                </div>
+                <div class="panel-header" style="border-top:1px solid var(--border);border-bottom:none;">
+                  <div class="panel-title">🆕 Recent Registrations</div>
+                </div>
+                <div class="mini-list">
+                  <div class="mini-row">
+                    <div class="user-avatar-sm" style="background:#1565c0;">AN</div>
+                    <div style="flex:1;">
+                      <div style="font-weight:600;font-size:11px;color:var(--navy);">Amara Njoku</div>
+                      <div style="font-size:10px;color:var(--muted);">2 min ago</div>
+                    </div>
+                    <span class="status-badge sb-ok">Active</span>
+                  </div>
+                  <div class="mini-row">
+                    <div class="user-avatar-sm" style="background:#2e7d32;">JM</div>
+                    <div style="flex:1;">
+                      <div style="font-weight:600;font-size:11px;color:var(--navy);">John Mwangi</div>
+                      <div style="font-size:10px;color:var(--muted);">18 min ago</div>
+                    </div>
+                    <span class="status-badge sb-ok">Active</span>
+                  </div>
+                  <div class="mini-row">
+                    <div class="user-avatar-sm" style="background:#6a1b9a;">SK</div>
+                    <div style="flex:1;">
+                      <div style="font-weight:600;font-size:11px;color:var(--navy);">Sara Kimani</div>
+                      <div style="font-size:10px;color:var(--muted);">1 hr ago</div>
+                    </div>
+                    <span class="status-badge sb-ok">Active</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Top active users -->
+            <div class="panel" style="margin-top:12px;">
+              <div class="panel-header"><div class="panel-title">🏆 Top 5 Most Active Users — This Week</div></div>
+              <table class="data-table">
+                <thead><tr><th>#</th><th>User</th><th>Expenses This Week ↓</th><th>Total Expenses</th><th>Budget Status</th></tr></thead>
+                <tbody>
+                  <tr><td><b>1</b></td><td class="td-name"><div class="user-avatar-sm" style="background:#1565c0;">AN</div>Amara Njoku</td><td>47 entries</td><td>312 total</td><td><span class="status-badge sb-ok">On Track</span></td></tr>
+                  <tr><td><b>2</b></td><td class="td-name"><div class="user-avatar-sm" style="background:#e65100;">FK</div>Fatuma Kamau</td><td>39 entries</td><td>287 total</td><td><span class="status-badge sb-warn">Caution</span></td></tr>
+                  <tr><td><b>3</b></td><td class="td-name"><div class="user-avatar-sm" style="background:#2e7d32;">BO</div>Ben Okafor</td><td>34 entries</td><td>201 total</td><td><span class="status-badge sb-ok">On Track</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SCREEN A03: USER MANAGEMENT TABLE -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="screen-card">
+    <div class="screen-label">
+      <div class="num">Screen A03</div>
+      <h2>User Management Table</h2>
+      <p>Search, filter, sort all accounts. Super Admin: View/Reset/Suspend/Delete. Support Admin: View/Reset only.</p>
+    </div>
+    <div class="browser">
+      <div class="browser-chrome">
+        <div class="chrome-dots"><div class="chrome-dot dot-red"></div><div class="chrome-dot dot-amber"></div><div class="chrome-dot dot-green"></div></div>
+        <div class="chrome-url"><span class="lock">🔒</span>admin.budgetmanager.com/users</div>
+        <div class="chrome-actions"><div class="chrome-btn">↺</div></div>
+      </div>
+      <div class="admin-shell">
+        <div class="sidebar">
+          <div class="sidebar-logo"><div class="logo-icon">💰</div><div class="logo-text">Budget Manager<div class="logo-sub">Admin Panel</div></div></div>
+          <div class="sidebar-section-label">Overview</div>
+          <div class="nav-link"><span class="nl-icon">📊</span>Dashboard</div>
+          <div class="sidebar-section-label">User Admin</div>
+          <div class="nav-link active"><span class="nl-icon">👥</span>Users</div>
+          <div class="nav-link"><span class="nl-icon">💼</span>Budgets</div>
+          <div class="nav-link"><span class="nl-icon">🧾</span>Expenses</div>
+          <div class="sidebar-section-label">System</div>
+          <div class="nav-link"><span class="nl-icon">⚠️</span>Error Logs</div>
+          <div class="nav-link"><span class="nl-icon">💾</span>Backups</div>
+          <div class="nav-link"><span class="nl-icon">🔑</span>Admin Users</div>
+          <div class="sidebar-footer"><div class="admin-pill"><div class="admin-avatar">DR</div><div class="admin-info"><div class="admin-name">David Rusuli</div><div class="admin-role">⭐ SUPER ADMIN</div></div><div class="logout-btn">⏏</div></div></div>
+        </div>
+
+        <div class="main-content">
+          <div class="topbar">
+            <div class="topbar-title">User Management</div>
+            <span class="topbar-badge tb-info">1,284 users</span>
+            <div style="flex:1;"></div>
+            <div class="topbar-search">🔍 Search by name or email…</div>
+          </div>
+          <div class="page-body" style="overflow-y:auto;padding:0;">
+            <div class="filter-bar">
+              <div class="filter-input">🔍 amara</div>
+              <select class="filter-select"><option>All Status</option><option>Active</option><option>Suspended</option></select>
+              <select class="filter-select"><option>All Dates</option><option>This week</option><option>This month</option></select>
+              <div style="flex:1;"></div>
+              <div class="pa-btn primary">⬇ Export CSV</div>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name <span class="sort-icon">↕</span></th>
+                  <th>Email Address <span class="sort-icon">↕</span></th>
+                  <th>Registered <span class="sort-icon">↕</span></th>
+                  <th>Last Login <span class="sort-icon">↑</span></th>
+                  <th>Status</th>
+                  <th>Budget</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="td-name"><div class="user-avatar-sm" style="background:#1565c0;">AN</div>Amara Njoku</td>
+                  <td class="td-mono">amara@udsm.ac.tz</td>
+                  <td>28 Feb 2026<br><span style="font-size:10px;color:var(--muted);">4 days ago</span></td>
+                  <td>04 Mar 2026<br><span style="font-size:10px;color:var(--muted);">2 hrs ago</span></td>
+                  <td><span class="status-badge sb-ok">● Active</span></td>
+                  <td><span style="font-size:11px;color:var(--ok);">● Budget Active</span></td>
+                  <td class="td-actions">
+                    <div class="action-btn">View</div>
+                    <div class="action-btn">Reset PW</div>
+                    <div class="action-btn warn">Suspend</div>
+                    <div class="action-btn danger">Delete</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="td-name"><div class="user-avatar-sm" style="background:#e65100;">FK</div>Fatuma Kamau</td>
+                  <td class="td-mono">fatuma@udsm.ac.tz</td>
+                  <td>22 Feb 2026<br><span style="font-size:10px;color:var(--muted);">10 days ago</span></td>
+                  <td>03 Mar 2026<br><span style="font-size:10px;color:var(--muted);">Yesterday</span></td>
+                  <td><span class="status-badge sb-ok">● Active</span></td>
+                  <td><span style="font-size:11px;color:var(--ok);">● Budget Active</span></td>
+                  <td class="td-actions">
+                    <div class="action-btn">View</div>
+                    <div class="action-btn">Reset PW</div>
+                    <div class="action-btn warn">Suspend</div>
+                    <div class="action-btn danger">Delete</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="td-name"><div class="user-avatar-sm" style="background:#757575;">JO</div>James Osei</td>
+                  <td class="td-mono">j.osei@udsm.ac.tz</td>
+                  <td>14 Jan 2026<br><span style="font-size:10px;color:var(--muted);">49 days ago</span></td>
+                  <td>10 Feb 2026<br><span style="font-size:10px;color:var(--muted);">22 days ago</span></td>
+                  <td><span class="status-badge sb-warn">⊘ Suspended</span></td>
+                  <td><span style="font-size:11px;color:var(--muted);">— No Budget</span></td>
+                  <td class="td-actions">
+                    <div class="action-btn">View</div>
+                    <div class="action-btn">Reset PW</div>
+                    <div class="action-btn">Reactivate</div>
+                    <div class="action-btn danger">Delete</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="td-name"><div class="user-avatar-sm" style="background:#2e7d32;">BO</div>Ben Okafor</td>
+                  <td class="td-mono">ben.o@udsm.ac.tz</td>
+                  <td>02 Mar 2026<br><span style="font-size:10px;color:var(--muted);">2 days ago</span></td>
+                  <td>04 Mar 2026<br><span style="font-size:10px;color:var(--muted);">1 hr ago</span></td>
+                  <td><span class="status-badge sb-ok">● Active</span></td>
+                  <td><span style="font-size:11px;color:var(--ok);">● Budget Active</span></td>
+                  <td class="td-actions">
+                    <div class="action-btn">View</div>
+                    <div class="action-btn">Reset PW</div>
+                    <div class="action-btn warn">Suspend</div>
+                    <div class="action-btn danger">Delete</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="td-name"><div class="user-avatar-sm" style="background:#6a1b9a;">SK</div>Sara Kimani</td>
+                  <td class="td-mono">sara.k@udsm.ac.tz</td>
+                  <td>04 Mar 2026<br><span style="font-size:10px;color:var(--muted);">Today</span></td>
+                  <td>04 Mar 2026<br><span style="font-size:10px;color:var(--muted);">Just now</span></td>
+                  <td><span class="status-badge sb-ok">● Active</span></td>
+                  <td><span style="font-size:11px;color:var(--muted);">— No Budget</span></td>
+                  <td class="td-actions">
+                    <div class="action-btn">View</div>
+                    <div class="action-btn">Reset PW</div>
+                    <div class="action-btn warn">Suspend</div>
+                    <div class="action-btn danger">Delete</div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="pagination">
+              <div>Showing 1–5 of 1,284 users</div>
+              <div class="pag-btns">
+                <div class="pag-btn">‹ Prev</div>
+                <div class="pag-btn active">1</div>
+                <div class="pag-btn">2</div>
+                <div class="pag-btn">3</div>
+                <div class="pag-btn">…</div>
+                <div class="pag-btn">257</div>
+                <div class="pag-btn">Next ›</div>
+              </div>
+              <select class="filter-select" style="font-size:10px;padding:3px 8px;">
+                <option>25 / page</option><option>50 / page</option><option>100 / page</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SCREEN A04: INDIVIDUAL USER DETAIL -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="screen-card">
+    <div class="screen-label">
+      <div class="num">Screen A04</div>
+      <h2>Individual User Detail</h2>
+      <p>Read-only profile header, account details, 20-event activity timeline. Tabs to Budget Review & Expense Log.</p>
+    </div>
+    <div class="browser">
+      <div class="browser-chrome">
+        <div class="chrome-dots"><div class="chrome-dot dot-red"></div><div class="chrome-dot dot-amber"></div><div class="chrome-dot dot-green"></div></div>
+        <div class="chrome-url"><span class="lock">🔒</span>admin.budgetmanager.com/users/1042</div>
+        <div class="chrome-actions"><div class="chrome-btn">↺</div></div>
+      </div>
+      <div class="admin-shell">
+        <div class="sidebar">
+          <div class="sidebar-logo"><div class="logo-icon">💰</div><div class="logo-text">Budget Manager<div class="logo-sub">Admin Panel</div></div></div>
+          <div class="sidebar-section-label">Overview</div><div class="nav-link"><span class="nl-icon">📊</span>Dashboard</div>
+          <div class="sidebar-section-label">User Admin</div>
+          <div class="nav-link active"><span class="nl-icon">👥</span>Users</div>
+          <div class="nav-link"><span class="nl-icon">💼</span>Budgets</div><div class="nav-link"><span class="nl-icon">🧾</span>Expenses</div>
+          <div class="sidebar-section-label">System</div><div class="nav-link"><span class="nl-icon">⚠️</span>Error Logs</div><div class="nav-link"><span class="nl-icon">💾</span>Backups</div><div class="nav-link"><span class="nl-icon">🔑</span>Admin Users</div>
+          <div class="sidebar-footer"><div class="admin-pill"><div class="admin-avatar">DR</div><div class="admin-info"><div class="admin-name">David Rusuli</div><div class="admin-role">⭐ SUPER ADMIN</div></div><div class="logout-btn">⏏</div></div></div>
+        </div>
+        <div class="main-content">
+          <div class="topbar">
+            <div class="topbar-title">User Detail</div>
+            <div style="font-size:10px;color:var(--muted);">Read-only view</div>
+            <div style="flex:1;"></div>
+            <div class="topbar-search">🔍 Search…</div>
+          </div>
+          <div class="page-body" style="overflow-y:auto;">
+            <div class="breadcrumb">
+              <span class="bc-link">User Management</span>
+              <span class="bc-sep">›</span>
+              <span class="bc-cur">Amara Njoku</span>
+            </div>
+
+            <!-- Profile header card -->
+            <div class="panel" style="margin-bottom:12px;">
+              <div style="padding:14px 16px;display:flex;align-items:center;gap:14px;">
+                <div class="user-avatar-sm" style="background:#1565c0;width:44px;height:44px;border-radius:12px;font-size:16px;">AN</div>
+                <div style="flex:1;">
+                  <div style="font-family:'Fraunces',serif;font-size:17px;font-weight:900;color:var(--navy);">Amara Njoku</div>
+                  <div style="font-size:11px;color:var(--muted);margin-top:1px;">amara@udsm.ac.tz · Registered 28 Feb 2026</div>
+                  <div style="display:flex;gap:6px;margin-top:6px;">
+                    <span class="status-badge sb-ok">● Active</span>
+                    <span class="status-badge sb-info">Budget Active</span>
+                    <span style="font-size:10px;color:var(--muted);align-self:center;">Last login 2 hrs ago</span>
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <div class="pa-btn primary">✉ Reset Password</div>
+                  <div class="pa-btn warn">⊘ Suspend</div>
+                  <div class="pa-btn danger">🗑 Delete</div>
+                </div>
+              </div>
+              <!-- Tabs -->
+              <div style="display:flex;border-top:1px solid var(--border);">
+                <div style="padding:9px 16px;font-size:12px;font-weight:700;color:var(--info);border-bottom:2px solid var(--info);cursor:pointer;">Account Overview</div>
+                <div style="padding:9px 16px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;">Budget Review</div>
+                <div style="padding:9px 16px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;">Expense Log</div>
+              </div>
+            </div>
+
+            <div class="two-col-equal">
+              <!-- Account details -->
+              <div class="panel">
+                <div class="panel-header"><div class="panel-title">📋 Account Details</div></div>
+                <div class="detail-pair"><span class="dp-label">Full Name</span><span class="dp-value">Amara Njoku</span></div>
+                <div class="detail-pair"><span class="dp-label">Email Address</span><span class="dp-value td-mono" style="font-family:'DM Mono',monospace;font-size:10px;">amara@udsm.ac.tz</span></div>
+                <div class="detail-pair"><span class="dp-label">Registered</span><span class="dp-value">28 Feb 2026</span></div>
+                <div class="detail-pair"><span class="dp-label">Last Login</span><span class="dp-value">04 Mar 2026 · 11:42 AM</span></div>
+                <div class="detail-pair"><span class="dp-label">Total Budgets Created</span><span class="dp-value">1</span></div>
+                <div class="detail-pair"><span class="dp-label">Total Expenses Recorded</span><span class="dp-value">312</span></div>
+                <div class="detail-pair"><span class="dp-label">Account Status</span><span class="dp-value"><span class="status-badge sb-ok">Active</span></span></div>
+              </div>
+
+              <!-- Activity timeline -->
+              <div class="panel">
+                <div class="panel-header"><div class="panel-title">🕐 Recent Activity (Last 20 Events)</div></div>
+                <div class="timeline-item">
+                  <div class="ti-dot ok"></div>
+                  <div class="ti-time">04 Mar 11:42</div>
+                  <div><span class="ti-event">Login</span> <span class="ti-detail" style="color:var(--muted);">— web app · IP 197.x.x</span></div>
+                </div>
+                <div class="timeline-item">
+                  <div class="ti-dot info"></div>
+                  <div class="ti-time">04 Mar 10:15</div>
+                  <div><span class="ti-event">Expense Added</span> <span class="ti-detail">Transport · 800 TZS</span></div>
+                </div>
+                <div class="timeline-item">
+                  <div class="ti-dot info"></div>
+                  <div class="ti-time">03 Mar 14:22</div>
+                  <div><span class="ti-event">Expense Added</span> <span class="ti-detail">Food · 4,500 TZS</span></div>
+                </div>
+                <div class="timeline-item">
+                  <div class="ti-dot warn"></div>
+                  <div class="ti-time">03 Mar 09:00</div>
+                  <div><span class="ti-event">Spending Alert Sent</span> <span class="ti-detail" style="color:var(--warn);">Weekly 80% threshold</span></div>
+                </div>
+                <div class="timeline-item">
+                  <div class="ti-dot ok"></div>
+                  <div class="ti-time">28 Feb 16:40</div>
+                  <div><span class="ti-event">Budget Created</span> <span class="ti-detail">600,000 TZS · 10 weeks</span></div>
+                </div>
+                <div class="timeline-item">
+                  <div class="ti-dot ok"></div>
+                  <div class="ti-time">28 Feb 16:30</div>
+                  <div><span class="ti-event">Account Registered</span> <span class="ti-detail" style="color:var(--muted);">Email verified</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SCREEN A05: BUDGET REVIEW -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="screen-card">
+    <div class="screen-label">
+      <div class="num">Screen A05</div>
+      <h2>Budget Review</h2>
+      <p>All wizard inputs vs calculated outputs side by side. Mathematical integrity check. Feasibility solution history.</p>
+    </div>
+    <div class="browser">
+      <div class="browser-chrome">
+        <div class="chrome-dots"><div class="chrome-dot dot-red"></div><div class="chrome-dot dot-amber"></div><div class="chrome-dot dot-green"></div></div>
+        <div class="chrome-url"><span class="lock">🔒</span>admin.budgetmanager.com/users/1042/budget</div>
+        <div class="chrome-actions"><div class="chrome-btn">↺</div></div>
+      </div>
+      <div class="admin-shell">
+        <div class="sidebar">
+          <div class="sidebar-logo"><div class="logo-icon">💰</div><div class="logo-text">Budget Manager<div class="logo-sub">Admin Panel</div></div></div>
+          <div class="sidebar-section-label">User Admin</div>
+          <div class="nav-link active"><span class="nl-icon">👥</span>Users</div>
+          <div class="nav-link"><span class="nl-icon">💼</span>Budgets</div><div class="nav-link"><span class="nl-icon">🧾</span>Expenses</div>
+          <div class="sidebar-section-label">System</div><div class="nav-link"><span class="nl-icon">⚠️</span>Error Logs</div><div class="nav-link"><span class="nl-icon">💾</span>Backups</div>
+          <div class="sidebar-footer"><div class="admin-pill"><div class="admin-avatar">DR</div><div class="admin-info"><div class="admin-name">David Rusuli</div><div class="admin-role">⭐ SUPER ADMIN</div></div></div></div>
+        </div>
+        <div class="main-content">
+          <div class="topbar">
+            <div class="topbar-title">Budget Review — Amara Njoku</div>
+            <span class="topbar-badge tb-ok">Feasible ✓</span>
+            <div style="font-size:10px;color:var(--muted);margin-left:8px;">Created 28 Feb 2026</div>
+          </div>
+          <div class="page-body" style="overflow-y:auto;">
+            <div class="breadcrumb"><span class="bc-link">Users</span><span class="bc-sep">›</span><span class="bc-link">Amara Njoku</span><span class="bc-sep">›</span><span class="bc-cur">Budget Review</span></div>
+
+            <div class="panel" style="margin-bottom:12px;">
+              <!-- Tabs -->
+              <div style="display:flex;border-bottom:1px solid var(--border);">
+                <div style="padding:9px 16px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;">Account Overview</div>
+                <div style="padding:9px 16px;font-size:12px;font-weight:700;color:var(--info);border-bottom:2px solid var(--info);cursor:pointer;">Budget Review</div>
+                <div style="padding:9px 16px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;">Expense Log</div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;border-bottom:1px solid var(--border);">
+                <!-- Inputs column -->
+                <div style="border-right:1px solid var(--border);">
+                  <div style="padding:8px 14px;background:var(--surface2);font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);">Inputs Collected</div>
+                  <div class="detail-pair"><span class="dp-label">Total Money Entered</span><span class="dp-value">600,000 TZS</span></div>
+                  <div class="detail-pair"><span class="dp-label">Duration</span><span class="dp-value">10 weeks</span></div>
+                  <div class="detail-pair"><span class="dp-label">Savings Rate</span><span class="dp-value">5%</span></div>
+                  <div class="detail-pair"><span class="dp-label">Emergency Rate</span><span class="dp-value">10%</span></div>
+                  <div class="detail-pair"><span class="dp-label">Avg Breakfast</span><span class="dp-value">2,000 TZS</span></div>
+                  <div class="detail-pair"><span class="dp-label">Avg Lunch</span><span class="dp-value">4,500 TZS</span></div>
+                  <div class="detail-pair"><span class="dp-label">Avg Dinner</span><span class="dp-value">3,500 TZS</span></div>
+                  <div class="detail-pair"><span class="dp-label">Transport / Trip</span><span class="dp-value">800 TZS · 4 days/wk</span></div>
+                  <div class="detail-pair"><span class="dp-label">Weekly Academic</span><span class="dp-value">7,000 TZS</span></div>
+                </div>
+                <!-- Outputs column -->
+                <div>
+                  <div style="padding:8px 14px;background:var(--surface2);font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);">Calculated Outputs</div>
+                  <div class="detail-pair"><span class="dp-label">Savings Total</span><span class="dp-value" style="color:var(--ok);">30,000 TZS</span></div>
+                  <div class="detail-pair"><span class="dp-label">Emergency Reserve</span><span class="dp-value" style="color:var(--warn);">60,000 TZS</span></div>
+                  <div class="detail-pair"><span class="dp-label">Spendable Money</span><span class="dp-value" style="color:var(--info);">510,000 TZS</span></div>
+                  <div class="detail-pair"><span class="dp-label">Weekly Budget Limit</span><span class="dp-value" style="color:var(--navy);font-size:13px;">51,000 TZS</span></div>
+                  <div class="detail-pair"><span class="dp-label">Est. Weekly Living Cost</span><span class="dp-value">60,000 TZS</span></div>
+                  <div class="detail-pair"><span class="dp-label">Feasibility Status</span><span class="dp-value"><span class="status-badge sb-ok">Feasible — Sol. 1</span></span></div>
+                  <div class="detail-pair"><span class="dp-label">Essentials Allocation</span><span class="dp-value">360,000 TZS</span></div>
+                  <div class="detail-pair"><span class="dp-label">Academic Allocation</span><span class="dp-value">70,000 TZS</span></div>
+                  <div class="detail-pair"><span class="dp-label">Personal Allocation</span><span class="dp-value">60,000 TZS</span></div>
+                </div>
+              </div>
+
+              <div class="integrity-ok">✅ Allocations balance correctly — all 6 categories sum to 600,000 TZS exactly (Emergency 60,000 + Savings 30,000 + Essentials 360,000 + Academic 70,000 + Personal 60,000 + Buffer 20,000 = 600,000)</div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header"><div class="panel-title">🔧 Feasibility Solution Applied</div></div>
+              <div class="detail-pair"><span class="dp-label">Solution Used</span><span class="dp-value"><span class="status-badge sb-info">Solution 1 — Essential Cost Reduction</span></span></div>
+              <div class="detail-pair"><span class="dp-label">Original Weekly Gap</span><span class="dp-value" style="color:var(--critical);">−9,000 TZS / week</span></div>
+              <div class="detail-pair"><span class="dp-label">Food Adjusted</span><span class="dp-value">70,000 → 61,000 TZS/wk</span></div>
+              <div class="detail-pair"><span class="dp-label">Gap After Adjustment</span><span class="dp-value" style="color:var(--ok);">+0 TZS (resolved)</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SCREEN A06: EXPENSE LOG -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="screen-card">
+    <div class="screen-label">
+      <div class="num">Screen A06</div>
+      <h2>Expense Log</h2>
+      <p>Read-only expense history per user. Category filter, date range, week selector. Weekly totals row. CSV export.</p>
+    </div>
+    <div class="browser">
+      <div class="browser-chrome">
+        <div class="chrome-dots"><div class="chrome-dot dot-red"></div><div class="chrome-dot dot-amber"></div><div class="chrome-dot dot-green"></div></div>
+        <div class="chrome-url"><span class="lock">🔒</span>admin.budgetmanager.com/users/1042/expenses</div>
+        <div class="chrome-actions"><div class="chrome-btn">↺</div></div>
+      </div>
+      <div class="admin-shell">
+        <div class="sidebar">
+          <div class="sidebar-logo"><div class="logo-icon">💰</div><div class="logo-text">Budget Manager<div class="logo-sub">Admin Panel</div></div></div>
+          <div class="sidebar-section-label">User Admin</div>
+          <div class="nav-link active"><span class="nl-icon">👥</span>Users</div>
+          <div class="nav-link"><span class="nl-icon">💼</span>Budgets</div><div class="nav-link"><span class="nl-icon">🧾</span>Expenses</div>
+          <div class="sidebar-section-label">System</div><div class="nav-link"><span class="nl-icon">⚠️</span>Error Logs</div><div class="nav-link"><span class="nl-icon">💾</span>Backups</div>
+          <div class="sidebar-footer"><div class="admin-pill"><div class="admin-avatar">DR</div><div class="admin-info"><div class="admin-name">David Rusuli</div><div class="admin-role">⭐ SUPER ADMIN</div></div></div></div>
+        </div>
+        <div class="main-content">
+          <div class="topbar">
+            <div class="topbar-title">Expense Log — Amara Njoku</div>
+            <span class="topbar-badge tb-info">312 expenses</span>
+            <span class="topbar-badge tb-critical" style="margin-left:6px;">112,800 TZS total</span>
+            <div style="flex:1;"></div>
+            <div class="pa-btn primary">⬇ Export CSV</div>
+          </div>
+          <div class="page-body" style="overflow-y:auto;padding:0;">
+            <!-- Tabs -->
+            <div style="display:flex;border-bottom:1px solid var(--border);background:var(--surface);padding:0 16px;">
+              <div style="padding:9px 12px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;">Account Overview</div>
+              <div style="padding:9px 12px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;">Budget Review</div>
+              <div style="padding:9px 12px;font-size:12px;font-weight:700;color:var(--info);border-bottom:2px solid var(--info);cursor:pointer;">Expense Log</div>
+            </div>
+            <div class="filter-bar">
+              <select class="filter-select"><option>All Categories</option><option>Food</option><option>Transport</option><option>Academic</option><option>Personal</option></select>
+              <select class="filter-select"><option>All Dates</option><option>This week</option><option>Feb 2026</option></select>
+              <select class="filter-select"><option>All Weeks</option><option>Week 1</option><option>Week 2</option><option>Week 3 (current)</option></select>
+              <div style="flex:1;"></div>
+              <div style="font-size:11px;color:var(--muted);">Sorted newest first</div>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date & Time <span class="sort-icon">↑</span></th>
+                  <th>Category</th>
+                  <th>Amount (TZS)</th>
+                  <th>Note</th>
+                  <th>Budget Week</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="td-mono">04 Mar · 10:15</td>
+                  <td><span class="status-badge sb-warn" style="background:rgba(230,81,0,0.1);color:var(--warn);">🚌 Transport</span></td>
+                  <td style="color:var(--critical);font-weight:700;text-align:right;">−800</td>
+                  <td style="color:var(--muted);">Daladala to campus</td>
+                  <td>Week 3</td>
+                </tr>
+                <tr>
+                  <td class="td-mono">04 Mar · 08:00</td>
+                  <td><span class="status-badge sb-ok" style="background:rgba(46,125,50,0.1);">🍽️ Food</span></td>
+                  <td style="color:var(--critical);font-weight:700;text-align:right;">−2,000</td>
+                  <td style="color:var(--muted);">Breakfast</td>
+                  <td>Week 3</td>
+                </tr>
+                <tr>
+                  <td class="td-mono">03 Mar · 14:22</td>
+                  <td><span class="status-badge sb-ok" style="background:rgba(46,125,50,0.1);">🍽️ Food</span></td>
+                  <td style="color:var(--critical);font-weight:700;text-align:right;">−4,500</td>
+                  <td style="color:var(--muted);">Lunch at canteen</td>
+                  <td>Week 3</td>
+                </tr>
+                <tr>
+                  <td class="td-mono">03 Mar · 10:05</td>
+                  <td><span class="status-badge sb-info" style="background:rgba(21,101,192,0.1);">📚 Academic</span></td>
+                  <td style="color:var(--critical);font-weight:700;text-align:right;">−1,200</td>
+                  <td style="color:var(--muted);">Printed assignment</td>
+                  <td>Week 3</td>
+                </tr>
+                <!-- Week total row -->
+                <tr style="background:rgba(21,101,192,0.05);">
+                  <td colspan="2" style="font-size:11px;font-weight:700;color:var(--info);padding:6px 12px;">Week 3 Total (so far)</td>
+                  <td style="font-weight:700;color:var(--warn);text-align:right;">−18,500</td>
+                  <td colspan="2" style="font-size:10px;color:var(--muted);">of 51,000 limit · 36% used</td>
+                </tr>
+                <tr>
+                  <td class="td-mono">28 Feb · 17:00</td>
+                  <td><span class="status-badge" style="background:rgba(106,27,154,0.1);color:#6a1b9a;">🎯 Personal</span></td>
+                  <td style="color:var(--critical);font-weight:700;text-align:right;">−3,200</td>
+                  <td style="color:var(--muted);">Personal items</td>
+                  <td>Week 2</td>
+                </tr>
+                <!-- Week 2 total -->
+                <tr style="background:rgba(230,81,0,0.04);">
+                  <td colspan="2" style="font-size:11px;font-weight:700;color:var(--warn);padding:6px 12px;">Week 2 Total</td>
+                  <td style="font-weight:700;color:var(--warn);text-align:right;">−50,100</td>
+                  <td colspan="2" style="font-size:10px;color:var(--muted);">of 51,000 limit · <strong style="color:var(--warn);">98% used</strong></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="pagination">
+              <div>Showing 1–6 of 312 expenses</div>
+              <div class="pag-btns">
+                <div class="pag-btn active">1</div>
+                <div class="pag-btn">2</div>
+                <div class="pag-btn">…</div>
+                <div class="pag-btn">52</div>
+                <div class="pag-btn">Next ›</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SCREEN A07: SYSTEM ERROR LOGS -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="screen-card">
+    <div class="screen-label">
+      <div class="num">Screen A07</div>
+      <h2>System Error Logs</h2>
+      <p>Super Admin only. Real-time severity summary, monospace log table, inline stack trace expand, acknowledge button.</p>
+    </div>
+    <div class="browser">
+      <div class="browser-chrome">
+        <div class="chrome-dots"><div class="chrome-dot dot-red"></div><div class="chrome-dot dot-amber"></div><div class="chrome-dot dot-green"></div></div>
+        <div class="chrome-url"><span class="lock">🔒</span>admin.budgetmanager.com/logs</div>
+        <div class="chrome-actions"><div class="chrome-btn">↺</div></div>
+      </div>
+      <div class="admin-shell">
+        <div class="sidebar">
+          <div class="sidebar-logo"><div class="logo-icon">💰</div><div class="logo-text">Budget Manager<div class="logo-sub">Admin Panel</div></div></div>
+          <div class="sidebar-section-label">Overview</div><div class="nav-link"><span class="nl-icon">📊</span>Dashboard</div>
+          <div class="sidebar-section-label">User Admin</div><div class="nav-link"><span class="nl-icon">👥</span>Users</div><div class="nav-link"><span class="nl-icon">💼</span>Budgets</div><div class="nav-link"><span class="nl-icon">🧾</span>Expenses</div>
+          <div class="sidebar-section-label">System</div>
+          <div class="nav-link active"><span class="nl-icon">⚠️</span>Error Logs</div>
+          <div class="nav-link"><span class="nl-icon">💾</span>Backups</div><div class="nav-link"><span class="nl-icon">🔑</span>Admin Users</div>
+          <div class="sidebar-footer"><div class="admin-pill"><div class="admin-avatar">DR</div><div class="admin-info"><div class="admin-name">David Rusuli</div><div class="admin-role">⭐ SUPER ADMIN</div></div></div></div>
+        </div>
+        <div class="main-content">
+          <div class="topbar">
+            <div class="topbar-title">System Error Logs</div>
+            <span class="topbar-badge tb-critical">2 Critical Unresolved</span>
+            <div style="font-size:10px;color:var(--muted);margin-left:8px;">Live · updates in real-time</div>
+          </div>
+          <div class="page-body" style="overflow-y:auto;padding:0;">
+
+            <!-- Severity summary -->
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:12px 14px;background:var(--surface2);border-bottom:1px solid var(--border);">
+              <div class="metric-card danger-card" style="padding:10px;">
+                <div class="mc-label">Critical (24h)</div>
+                <div class="mc-value">2</div>
+                <div style="font-size:10px;color:var(--critical);">Unacknowledged</div>
+              </div>
+              <div class="metric-card" style="padding:10px;border-color:rgba(230,81,0,0.3);background:var(--warnb);">
+                <div class="mc-label">Warnings (24h)</div>
+                <div class="mc-value" style="color:var(--warn);">7</div>
+                <div style="font-size:10px;color:var(--warn);">3 unresolved</div>
+              </div>
+              <div class="metric-card" style="padding:10px;">
+                <div class="mc-label">Info Events (24h)</div>
+                <div class="mc-value" style="color:var(--muted);">143</div>
+                <div style="font-size:10px;color:var(--muted);">Routine</div>
+              </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="filter-bar">
+              <select class="filter-select"><option>All Severity</option><option>Critical</option><option>Warning</option><option>Info</option></select>
+              <select class="filter-select"><option>Last 24 hours</option><option>Last 7 days</option></select>
+              <div class="filter-input" style="max-width:240px;">🔍 Search log messages…</div>
+              <div class="filter-input" style="max-width:140px;">👤 User ID filter…</div>
+            </div>
+
+            <!-- Log entries -->
+            <div class="panel" style="margin:10px;border-radius:8px;overflow:hidden;">
+              <div style="background:var(--surface2);padding:6px 14px;border-bottom:1px solid var(--border);font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;display:flex;gap:20px;">
+                <span style="min-width:80px;">Timestamp</span>
+                <span style="min-width:60px;">Severity</span>
+                <span style="flex:1;">Message</span>
+                <span style="min-width:80px;">User</span>
+                <span>Action</span>
+              </div>
+              <div class="log-row critical">
+                <div class="log-timestamp">04 Mar 09:42:17</div>
+                <div class="log-sev"><span class="status-badge sb-critical">CRITICAL</span></div>
+                <div class="log-msg"><strong>Budget calculation mismatch</strong> — allocations sum 598,000 ≠ 600,000. UID 1089. <span style="color:var(--info);cursor:pointer;font-size:10px;">▶ Show stack trace</span></div>
+                <div class="log-user">#1089</div>
+                <div class="log-ack">Acknowledge</div>
+              </div>
+              <div class="log-row critical">
+                <div class="log-timestamp">04 Mar 08:11:03</div>
+                <div class="log-sev"><span class="status-badge sb-critical">CRITICAL</span></div>
+                <div class="log-msg"><strong>Authentication brute force detected</strong> — 6 failed attempts on admin account. Account locked. <span style="color:var(--info);cursor:pointer;font-size:10px;">▶ Show details</span></div>
+                <div class="log-user">admin</div>
+                <div class="log-ack">Acknowledge</div>
+              </div>
+              <!-- Expanded stack trace row -->
+              <div style="background:#fafafa;border-bottom:1px solid var(--border);padding:10px 14px 10px 94px;">
+                <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text2);line-height:1.7;background:#f5f5f5;border:1px solid var(--border);border-radius:6px;padding:8px 12px;">
+                  Error: Allocation sum mismatch<br>
+                  &nbsp; at validateBudget (/api/budget/calculate.ts:142)<br>
+                  &nbsp; at POST /api/budget/create (budget.route.ts:38)<br>
+                  &nbsp; at Layer.handle [as handle_request]<br>
+                  Instance: railway-prod-01 · Endpoint: POST /api/budget/create
+                </div>
+              </div>
+              <div class="log-row">
+                <div class="log-timestamp">03 Mar 22:15:44</div>
+                <div class="log-sev"><span class="status-badge sb-warn">WARNING</span></div>
+                <div class="log-msg">Database connection pool at 88% capacity — PgBouncer limit approaching</div>
+                <div class="log-user">system</div>
+                <div style="font-size:10px;color:var(--muted);">Ack'd 22:20</div>
+              </div>
+              <div class="log-row">
+                <div class="log-timestamp">03 Mar 18:02:11</div>
+                <div class="log-sev"><span class="status-badge sb-info">INFO</span></div>
+                <div class="log-msg">Automated daily backup completed successfully — 14.2 MB</div>
+                <div class="log-user">system</div>
+                <div style="font-size:10px;color:var(--ok);">✓ Routine</div>
+              </div>
+              <div class="log-row">
+                <div class="log-timestamp">03 Mar 14:30:05</div>
+                <div class="log-sev"><span class="status-badge sb-warn">WARNING</span></div>
+                <div class="log-msg">FCM push notification delivery failure for 3 tokens — stale device registrations</div>
+                <div class="log-user">#multiple</div>
+                <div style="font-size:10px;color:var(--muted);">Monitoring</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SCREEN A08: BACKUP STATUS & CONTROLS -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="screen-card">
+    <div class="screen-label">
+      <div class="num">Screen A08</div>
+      <h2>Backup Status & Controls</h2>
+      <p>Super Admin only. Success/failure banner, 30-entry backup history, manual backup trigger with confirmation.</p>
+    </div>
+    <div class="browser">
+      <div class="browser-chrome">
+        <div class="chrome-dots"><div class="chrome-dot dot-red"></div><div class="chrome-dot dot-amber"></div><div class="chrome-dot dot-green"></div></div>
+        <div class="chrome-url"><span class="lock">🔒</span>admin.budgetmanager.com/backups</div>
+        <div class="chrome-actions"><div class="chrome-btn">↺</div></div>
+      </div>
+      <div class="admin-shell">
+        <div class="sidebar">
+          <div class="sidebar-logo"><div class="logo-icon">💰</div><div class="logo-text">Budget Manager<div class="logo-sub">Admin Panel</div></div></div>
+          <div class="sidebar-section-label">Overview</div><div class="nav-link"><span class="nl-icon">📊</span>Dashboard</div>
+          <div class="sidebar-section-label">User Admin</div><div class="nav-link"><span class="nl-icon">👥</span>Users</div><div class="nav-link"><span class="nl-icon">💼</span>Budgets</div><div class="nav-link"><span class="nl-icon">🧾</span>Expenses</div>
+          <div class="sidebar-section-label">System</div><div class="nav-link"><span class="nl-icon">⚠️</span>Error Logs</div>
+          <div class="nav-link active"><span class="nl-icon">💾</span>Backups</div>
+          <div class="nav-link"><span class="nl-icon">🔑</span>Admin Users</div>
+          <div class="sidebar-footer"><div class="admin-pill"><div class="admin-avatar">DR</div><div class="admin-info"><div class="admin-name">David Rusuli</div><div class="admin-role">⭐ SUPER ADMIN</div></div></div></div>
+        </div>
+        <div class="main-content">
+          <div class="topbar">
+            <div class="topbar-title">Backup Status & Controls</div>
+            <span class="topbar-badge tb-ok">Last backup: Success</span>
+            <div style="flex:1;"></div>
+          </div>
+          <div class="page-body" style="overflow-y:auto;">
+
+            <div class="backup-banner ok" style="margin:0 0 12px;">
+              ✅ Last backup completed successfully — 04 Mar 2026 at 18:00 UTC · 14.2 MB · Duration: 23s
+            </div>
+
+            <div class="two-col" style="grid-template-columns: 1fr 280px;">
+
+              <!-- Backup history table -->
+              <div class="panel">
+                <div class="panel-header">
+                  <div class="panel-title">📋 Backup History (Last 30)</div>
+                  <div class="panel-actions"><div class="pa-btn">⬇ Export Log</div></div>
+                </div>
+                <table class="data-table">
+                  <thead><tr><th>Date & Time</th><th>Type</th><th>Duration</th><th>Size</th><th>Status</th><th>File</th></tr></thead>
+                  <tbody>
+                    <tr>
+                      <td class="td-mono">04 Mar 18:00</td>
+                      <td><span class="status-badge sb-gray">Auto Daily</span></td>
+                      <td>23s</td><td>14.2 MB</td>
+                      <td><span class="status-badge sb-ok">✓ Success</span></td>
+                      <td><span style="color:var(--info);cursor:pointer;font-size:11px;">⬇ Download</span></td>
+                    </tr>
+                    <tr>
+                      <td class="td-mono">03 Mar 18:00</td>
+                      <td><span class="status-badge sb-gray">Auto Daily</span></td>
+                      <td>21s</td><td>14.0 MB</td>
+                      <td><span class="status-badge sb-ok">✓ Success</span></td>
+                      <td><span style="color:var(--info);cursor:pointer;font-size:11px;">⬇ Download</span></td>
+                    </tr>
+                    <tr>
+                      <td class="td-mono">03 Mar 11:14</td>
+                      <td><span class="status-badge sb-info">Manual</span></td>
+                      <td>24s</td><td>13.9 MB</td>
+                      <td><span class="status-badge sb-ok">✓ Success</span></td>
+                      <td><span style="color:var(--info);cursor:pointer;font-size:11px;">⬇ Download</span></td>
+                    </tr>
+                    <tr style="background:rgba(198,40,40,0.04);">
+                      <td class="td-mono">02 Mar 18:00</td>
+                      <td><span class="status-badge sb-gray">Auto Daily</span></td>
+                      <td>—</td><td>—</td>
+                      <td><span class="status-badge sb-critical">✗ Failed</span></td>
+                      <td><span style="color:var(--critical);cursor:pointer;font-size:11px;">View Error</span></td>
+                    </tr>
+                    <tr>
+                      <td class="td-mono">01 Mar 18:00</td>
+                      <td><span class="status-badge sb-gray">Auto Daily</span></td>
+                      <td>22s</td><td>13.7 MB</td>
+                      <td><span class="status-badge sb-ok">✓ Success</span></td>
+                      <td><span style="color:var(--info);cursor:pointer;font-size:11px;">⬇ Download</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Configuration + manual trigger -->
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div class="panel">
+                  <div class="panel-header"><div class="panel-title">⚙️ Backup Configuration</div></div>
+                  <div class="detail-pair"><span class="dp-label">Schedule</span><span class="dp-value">Daily at 18:00 UTC</span></div>
+                  <div class="detail-pair"><span class="dp-label">Storage</span><span class="dp-value">Railway S3 Volume</span></div>
+                  <div class="detail-pair"><span class="dp-label">Retention</span><span class="dp-value">30 days</span></div>
+                  <div class="detail-pair"><span class="dp-label">Encryption</span><span class="dp-value" style="color:var(--ok);">AES-256 ✓</span></div>
+                  <div style="padding:8px 14px;font-size:10px;color:var(--muted);">Config changes require direct server access — not editable here</div>
+                </div>
+
+                <div class="panel" style="padding:14px;">
+                  <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:6px;">⚡ Run Manual Backup</div>
+                  <div style="font-size:11px;color:var(--muted);margin-bottom:12px;line-height:1.5;">Triggers immediately. Takes ~20–30 seconds. Will not interrupt student app usage.</div>
+                  <button style="width:100%;padding:10px;background:var(--info);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;">💾 Run Backup Now</button>
+                  <div style="margin-top:8px;padding:8px 10px;background:var(--infob);border:1px solid rgba(21,101,192,0.2);border-radius:7px;font-size:10px;color:var(--info);">
+                    ℹ️ Last manual backup by David Rusuli on 03 Mar 2026
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- SCREEN A09: ADMIN USER MANAGEMENT -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <div class="screen-card">
+    <div class="screen-label">
+      <div class="num">Screen A09</div>
+      <h2>Admin User Management</h2>
+      <p>Super Admin only. Add/deactivate admins, role assignment, onboarding invite, immutable audit log.</p>
+    </div>
+    <div class="browser">
+      <div class="browser-chrome">
+        <div class="chrome-dots"><div class="chrome-dot dot-red"></div><div class="chrome-dot dot-amber"></div><div class="chrome-dot dot-green"></div></div>
+        <div class="chrome-url"><span class="lock">🔒</span>admin.budgetmanager.com/admin-users</div>
+        <div class="chrome-actions"><div class="chrome-btn">↺</div></div>
+      </div>
+      <div class="admin-shell" style="position:relative;">
+        <div class="sidebar">
+          <div class="sidebar-logo"><div class="logo-icon">💰</div><div class="logo-text">Budget Manager<div class="logo-sub">Admin Panel</div></div></div>
+          <div class="sidebar-section-label">Overview</div><div class="nav-link"><span class="nl-icon">📊</span>Dashboard</div>
+          <div class="sidebar-section-label">User Admin</div><div class="nav-link"><span class="nl-icon">👥</span>Users</div><div class="nav-link"><span class="nl-icon">💼</span>Budgets</div><div class="nav-link"><span class="nl-icon">🧾</span>Expenses</div>
+          <div class="sidebar-section-label">System</div><div class="nav-link"><span class="nl-icon">⚠️</span>Error Logs</div><div class="nav-link"><span class="nl-icon">💾</span>Backups</div>
+          <div class="nav-link active"><span class="nl-icon">🔑</span>Admin Users</div>
+          <div class="sidebar-footer"><div class="admin-pill"><div class="admin-avatar">DR</div><div class="admin-info"><div class="admin-name">David Rusuli</div><div class="admin-role">⭐ SUPER ADMIN</div></div></div></div>
+        </div>
+        <div class="main-content">
+          <div class="topbar">
+            <div class="topbar-title">Admin User Management</div>
+            <span class="topbar-badge tb-warn">Super Admin Access Only</span>
+            <div style="flex:1;"></div>
+            <div class="pa-btn primary">+ Add New Admin</div>
+          </div>
+          <div class="page-body" style="overflow-y:auto;">
+
+            <div style="background:var(--infob);border:1px solid rgba(21,101,192,0.2);border-radius:8px;padding:9px 14px;margin-bottom:12px;font-size:11px;color:var(--info);display:flex;align-items:center;gap:6px;">
+              🔒 All actions on this screen are permanently audited and cannot be deleted by any user.
+            </div>
+
+            <!-- Admin accounts table -->
+            <div class="panel" style="margin-bottom:12px;">
+              <div class="panel-header"><div class="panel-title">👑 Admin Accounts</div></div>
+              <table class="data-table">
+                <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Created</th><th>Last Login</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="td-name"><div class="user-avatar-sm" style="background:#1565c0;">DR</div>David Rusuli</td>
+                    <td class="td-mono">david@budgetmanager.com</td>
+                    <td><span class="status-badge role-super sb-info">⭐ Super Admin</span></td>
+                    <td>01 Jan 2026</td><td>Now</td>
+                    <td><span class="status-badge sb-ok">Active</span></td>
+                    <td><span style="font-size:10px;color:var(--muted);">Cannot edit self</span></td>
+                  </tr>
+                  <tr>
+                    <td class="td-name"><div class="user-avatar-sm" style="background:#2e7d32;">HN</div>Halima Ngugi</td>
+                    <td class="td-mono">halima@budgetmanager.com</td>
+                    <td><span class="status-badge role-support sb-ok">Support Admin</span></td>
+                    <td>15 Jan 2026</td><td>3 hrs ago</td>
+                    <td><span class="status-badge sb-ok">Active</span></td>
+                    <td class="td-actions">
+                      <div class="action-btn">Edit Role</div>
+                      <div class="action-btn warn">Deactivate</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="td-name"><div class="user-avatar-sm" style="background:#6a1b9a;">PO</div>Peter Owino</td>
+                    <td class="td-mono">peter@budgetmanager.com</td>
+                    <td><span class="status-badge role-support sb-ok">Support Admin</span></td>
+                    <td>20 Feb 2026</td><td>Yesterday</td>
+                    <td><span class="status-badge sb-ok">Active</span></td>
+                    <td class="td-actions">
+                      <div class="action-btn">Edit Role</div>
+                      <div class="action-btn warn">Deactivate</div>
+                    </td>
+                  </tr>
+                  <tr style="opacity:0.6;">
+                    <td class="td-name"><div class="user-avatar-sm" style="background:#9e9e9e;">MK</div>Mary Kariuki</td>
+                    <td class="td-mono">mary@budgetmanager.com</td>
+                    <td><span class="status-badge role-support sb-ok">Support Admin</span></td>
+                    <td>10 Jan 2026</td><td>14 Jan 2026</td>
+                    <td><span class="status-badge sb-gray">Deactivated</span></td>
+                    <td class="td-actions">
+                      <div class="action-btn">Reactivate</div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Immutable audit log -->
+            <div class="panel">
+              <div class="panel-header">
+                <div class="panel-title">🗒️ Audit Log — Admin Access Changes <span style="font-size:10px;font-weight:400;color:var(--muted);">(immutable — cannot be deleted)</span></div>
+              </div>
+              <table class="data-table">
+                <thead><tr><th>Timestamp</th><th>Action</th><th>Actor</th><th>Target</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="td-mono">04 Mar 09:00</td>
+                    <td><span class="status-badge sb-info">Role Viewed</span></td>
+                    <td>David Rusuli</td>
+                    <td>Peter Owino — Support Admin</td>
+                  </tr>
+                  <tr>
+                    <td class="td-mono">20 Feb 14:22</td>
+                    <td><span class="status-badge sb-ok">Admin Created</span></td>
+                    <td>David Rusuli</td>
+                    <td>Peter Owino — Support Admin · Invite sent</td>
+                  </tr>
+                  <tr>
+                    <td class="td-mono">14 Jan 11:05</td>
+                    <td><span class="status-badge sb-warn">Deactivated</span></td>
+                    <td>David Rusuli</td>
+                    <td>Mary Kariuki — Support Admin</td>
+                  </tr>
+                  <tr>
+                    <td class="td-mono">15 Jan 09:30</td>
+                    <td><span class="status-badge sb-ok">Admin Created</span></td>
+                    <td>David Rusuli</td>
+                    <td>Halima Ngugi — Support Admin · Invite sent</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Slide-in panel for Add New Admin (overlaid) -->
+        <div class="slide-indicator">
+          <div class="si-header">
+            Add New Admin
+            <span class="si-close">✕</span>
+          </div>
+          <div class="si-body">
+            <div class="si-label">Full Name</div>
+            <input class="si-input" value="Grace Mwamba" />
+            <div class="si-label">Email Address</div>
+            <input class="si-input" value="grace@budgetmanager.com" />
+            <div class="si-label">Role</div>
+            <select class="si-select">
+              <option>Support Admin</option>
+              <option>Super Admin</option>
+            </select>
+            <div style="background:var(--infob);border:1px solid rgba(21,101,192,0.2);border-radius:7px;padding:9px 11px;font-size:11px;color:var(--info);margin-bottom:12px;line-height:1.5;">
+              An onboarding email will be sent with instructions to set password and configure 2FA authenticator app.
+            </div>
+            <button style="width:100%;padding:9px;background:var(--info);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;">Send Invite & Create Account</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+
+</div>
+
+
+<!-- ─── FLOW DIAGRAM FOOTER ─── -->
+<div class="flow-footer">
+  <div class="flow-box">
+    <div class="flow-box-title">🖥️ Admin Panel Navigation Flow</div>
+    <div class="flow-chips" style="margin-bottom:12px;">
+      <div class="flow-chip fc-blue">A01 Login + 2FA</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-chip fc-blue">A02 Dashboard ★</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-chip fc-plain">A03 User Table</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-chip fc-plain">A04 User Detail</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-chip fc-plain">A05 Budget Review</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-chip fc-plain">A06 Expense Log</div>
+    </div>
+    <div class="flow-chips">
+      <span style="color:#6b7590;font-weight:400;font-size:11px;">Super Admin only:</span>
+      <div class="flow-chip fc-red">A07 Error Logs</div>
+      <div class="flow-chip fc-red">A08 Backups</div>
+      <div class="flow-chip fc-red">A09 Admin Users</div>
+      <span style="color:#6b7590;font-size:11px;">·</span>
+      <span style="color:#6b7590;font-weight:400;font-size:11px;">Support Admin sees A01–A06 only (limited actions)</span>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
