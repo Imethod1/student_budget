@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/models.dart';
 import '../services/auth_service.dart';
@@ -5,6 +7,100 @@ import '../services/budget_service.dart';
 import '../services/expense_service.dart';
 import '../utils/budget_calculator.dart';
 import '../utils/variance_analyzer.dart';
+
+// ============ App Settings Providers ============
+
+class ThemeModeNotifier extends Notifier<ThemeMode> {
+  static const _themeModeKey = 'app_theme_mode';
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+
+  @override
+  ThemeMode build() {
+    _restoreThemeMode();
+    return ThemeMode.system;
+  }
+
+  Future<void> _restoreThemeMode() async {
+    final raw = await _storage.read(key: _themeModeKey);
+    if (raw == null) return;
+
+    switch (raw) {
+      case 'light':
+        state = ThemeMode.light;
+        break;
+      case 'dark':
+        state = ThemeMode.dark;
+        break;
+      default:
+        state = ThemeMode.system;
+        break;
+    }
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    state = mode;
+    await _storage.write(key: _themeModeKey, value: mode.name);
+  }
+}
+
+final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
+  ThemeModeNotifier.new,
+);
+
+class SemesterWeeksNotifier extends Notifier<int> {
+  static const _semesterWeeksKey = 'default_semester_weeks';
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+
+  @override
+  int build() {
+    _restoreSemesterWeeks();
+    return 15;
+  }
+
+  Future<void> _restoreSemesterWeeks() async {
+    final raw = await _storage.read(key: _semesterWeeksKey);
+    if (raw == null) return;
+
+    final parsed = int.tryParse(raw);
+    if (parsed == null) return;
+
+    state = parsed.clamp(4, 52);
+  }
+
+  Future<void> setSemesterWeeks(int weeks) async {
+    final normalized = weeks.clamp(4, 52);
+    state = normalized;
+    await _storage.write(key: _semesterWeeksKey, value: '$normalized');
+  }
+}
+
+final semesterWeeksProvider = NotifierProvider<SemesterWeeksNotifier, int>(
+  SemesterWeeksNotifier.new,
+);
+
+class WeeklySummaryAcknowledgementNotifier extends AsyncNotifier<String?> {
+  static const _weeklySummaryKey = 'weekly_summary_acknowledged';
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+
+  @override
+  Future<String?> build() async {
+    return _storage.read(key: _weeklySummaryKey);
+  }
+
+  Future<void> markShown({
+    required String budgetId,
+    required int currentWeek,
+  }) async {
+    final token = '$budgetId:$currentWeek';
+    state = AsyncValue.data(token);
+    await _storage.write(key: _weeklySummaryKey, value: token);
+  }
+}
+
+final weeklySummaryAcknowledgementProvider =
+    AsyncNotifierProvider<WeeklySummaryAcknowledgementNotifier, String?>(
+  WeeklySummaryAcknowledgementNotifier.new,
+);
 
 // ============ Auth Providers ============
 
@@ -45,6 +141,7 @@ class AuthNotifier extends AsyncNotifier<User?> {
   Future<void> logout() async {
     await AuthService.instance.logout();
     state = const AsyncValue.data(null);
+    ref.read(lastBudgetCarryoverProvider.notifier).state = null;
     // Invalidate dependent providers.
     ref.invalidate(currentBudgetNotifierProvider);
     ref.invalidate(expensesNotifierProvider);
@@ -63,6 +160,11 @@ final isAuthenticatedProvider = Provider<bool>((ref) {
   return ref.watch(currentUserProvider) != null;
 });
 
+final isAdminProvider = Provider<bool>((ref) {
+  final user = ref.watch(currentUserProvider);
+  return user?.isAdmin ?? false;
+});
+
 // ============ Budget Providers ============
 
 /// AsyncNotifier that fetches / creates the active budget.
@@ -76,9 +178,13 @@ class CurrentBudgetNotifier extends AsyncNotifier<Budget?> {
 
   Future<void> createBudget(BudgetSetupInputs inputs) async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(
-      () => BudgetService.instance.createBudget(inputs),
-    );
+    try {
+      final result = await BudgetService.instance.createBudget(inputs);
+      ref.read(lastBudgetCarryoverProvider.notifier).state = result.carryover;
+      state = AsyncValue.data(result.budget);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
   }
 }
 
@@ -89,6 +195,62 @@ final currentBudgetNotifierProvider =
 /// Synchronous view of the current budget (null while loading / not set).
 final currentBudgetProvider = Provider<Budget?>((ref) {
   return ref.watch(currentBudgetNotifierProvider).valueOrNull;
+});
+
+/// Stores the raw carry-over block returned by the backend when a new budget
+/// is created. Reset to null on logout. Used by [FeasibilityCheckScreen].
+final lastBudgetCarryoverProvider =
+    StateProvider<Map<String, dynamic>?>((ref) => null);
+
+/// Preview carry-over amounts before final budget creation.
+///
+/// This is shown on the feasibility screen so users can see exactly what will
+/// be applied from the currently active budget when they submit.
+final budgetCarryoverPreviewProvider =
+    FutureProvider<Map<String, dynamic>?>((ref) async {
+  final inputs = ref.watch(budgetSetupInputsProvider);
+  final previousBudget = ref.watch(currentBudgetProvider);
+
+  if (inputs == null || previousBudget == null) return null;
+
+  final savingsCarriedForward = previousBudget.savingsTotal;
+  final withdrawals = await ExpenseService.instance.getEmergencyWithdrawals(
+    budgetId: previousBudget.id,
+  );
+  final totalEmergencyWithdrawals =
+      withdrawals.fold<double>(0.0, (sum, w) => sum + w.amount);
+  final emergencyCarriedForward =
+      (previousBudget.emergencyTotal - totalEmergencyWithdrawals)
+          .clamp(0, double.infinity)
+          .toDouble();
+
+  if (savingsCarriedForward <= 0 && emergencyCarriedForward <= 0) {
+    return null;
+  }
+
+  final applyToTotal = inputs.includeCarryoverInTotal;
+  final adjustedTotalMoney = applyToTotal
+      ? inputs.totalMoney + savingsCarriedForward + emergencyCarriedForward
+      : inputs.totalMoney;
+  final adjustedSavingsFund = applyToTotal
+      ? inputs.savingsFloor + savingsCarriedForward
+      : inputs.savingsFloor;
+  final adjustedEmergencyFund = applyToTotal
+      ? inputs.emergencyFloor + emergencyCarriedForward
+      : inputs.emergencyFloor;
+
+  return {
+    'applied': true,
+    'applied_to_total': applyToTotal,
+    'input_total_money': inputs.totalMoney,
+    'adjusted_total_money': adjustedTotalMoney,
+    'adjusted_savings_fund': adjustedSavingsFund,
+    'adjusted_emergency_fund': adjustedEmergencyFund,
+    'savings_carried_forward': savingsCarriedForward,
+    'emergency_carried_forward': emergencyCarriedForward,
+    'total_emergency_withdrawals': totalEmergencyWithdrawals,
+    'is_preview': true,
+  };
 });
 
 final budgetSetupInputsProvider = StateProvider<BudgetSetupInputs?>((ref) {
@@ -162,6 +324,9 @@ final dinnerMinProvider = StateProvider<double?>((ref) {
 // ============ Calculated Values Providers ============
 
 final calculatedSavingsTotalProvider = Provider<double>((ref) {
+  final budget = ref.watch(currentBudgetProvider);
+  if (budget != null) return budget.savingsTotal;
+
   final totalMoney = ref.watch(budgetTotalMoneyProvider);
   return BudgetCalculator.calculateSavingsTotal(
     totalMoney,
@@ -170,6 +335,9 @@ final calculatedSavingsTotalProvider = Provider<double>((ref) {
 });
 
 final calculatedEmergencyTotalProvider = Provider<double>((ref) {
+  final budget = ref.watch(currentBudgetProvider);
+  if (budget != null) return budget.emergencyTotal;
+
   final totalMoney = ref.watch(budgetTotalMoneyProvider);
   return BudgetCalculator.calculateEmergencyTotal(
     totalMoney,
@@ -178,6 +346,9 @@ final calculatedEmergencyTotalProvider = Provider<double>((ref) {
 });
 
 final calculatedSpendableMoneyProvider = Provider<double>((ref) {
+  final budget = ref.watch(currentBudgetProvider);
+  if (budget != null) return budget.spendableMoney;
+
   final totalMoney = ref.watch(budgetTotalMoneyProvider);
   final savings = ref.watch(calculatedSavingsTotalProvider);
   final emergency = ref.watch(calculatedEmergencyTotalProvider);
@@ -189,6 +360,9 @@ final calculatedSpendableMoneyProvider = Provider<double>((ref) {
 });
 
 final calculatedWeeklyBudgetProvider = Provider<double>((ref) {
+  final budget = ref.watch(currentBudgetProvider);
+  if (budget != null) return budget.weeklyBudget;
+
   final spendable = ref.watch(calculatedSpendableMoneyProvider);
   final weeks = ref.watch(budgetDurationWeeksProvider);
   return BudgetCalculator.calculateWeeklyBudget(spendable, weeks);
@@ -263,6 +437,33 @@ class ExpensesNotifier extends AsyncNotifier<List<Expense>> {
       (state.valueOrNull ?? []).where((e) => e.id != expenseId).toList(),
     );
   }
+
+  Future<void> updateExpense({
+    required String expenseId,
+    required double amount,
+    required ExpenseCategory category,
+    required String note,
+    DateTime? date,
+  }) async {
+    final updated = await ExpenseService.instance.updateExpense(
+      expenseId: expenseId,
+      amount: amount,
+      category: category,
+      note: note,
+      date: date,
+    );
+
+    final current = List<Expense>.from(state.valueOrNull ?? const <Expense>[]);
+    final index = current.indexWhere((e) => e.id == expenseId);
+
+    if (index >= 0) {
+      current[index] = updated;
+    } else {
+      current.add(updated);
+    }
+
+    state = AsyncValue.data(current);
+  }
 }
 
 final expensesNotifierProvider =
@@ -296,10 +497,90 @@ final totalExpensesProvider = Provider<double>((ref) {
 
 // ============ Dashboard Providers ============
 
+typedef BudgetPeriodStatus = ({
+  int currentWeek,
+  int totalWeeks,
+  int daysUntilEnd,
+  bool isFinalWeek,
+  bool isExpired,
+});
+
+typedef WeeklyTransitionSummary = ({
+  int currentWeek,
+  int completedWeek,
+  double spent,
+  double weeklyBudget,
+  bool wasOverBudget,
+});
+
 final currentWeekNumberProvider = Provider<int>((ref) {
   final budget = ref.watch(currentBudgetProvider);
   if (budget == null) return 1;
   return _getWeekNumber(DateTime.now(), budget.startDate, budget.durationWeeks);
+});
+
+final budgetPeriodStatusProvider = Provider<BudgetPeriodStatus?>((ref) {
+  final budget = ref.watch(currentBudgetProvider);
+  if (budget == null) return null;
+
+  final currentWeek = ref.watch(currentWeekNumberProvider);
+  final totalWeeks = budget.durationWeeks <= 0 ? 1 : budget.durationWeeks;
+
+  final today = DateTime.now();
+  final normalizedToday = DateTime(today.year, today.month, today.day);
+  final normalizedEnd = DateTime(
+    budget.endDate.year,
+    budget.endDate.month,
+    budget.endDate.day,
+  );
+
+  final daysUntilEnd = normalizedEnd.difference(normalizedToday).inDays;
+  final boundedCurrentWeek = currentWeek.clamp(1, totalWeeks).toInt();
+
+  return (
+    currentWeek: boundedCurrentWeek,
+    totalWeeks: totalWeeks,
+    daysUntilEnd: daysUntilEnd,
+    isFinalWeek: boundedCurrentWeek >= totalWeeks,
+    isExpired: daysUntilEnd < 0,
+  );
+});
+
+final weeklyTransitionSummaryProvider =
+    Provider<WeeklyTransitionSummary?>((ref) {
+  final budget = ref.watch(currentBudgetProvider);
+  if (budget == null) return null;
+
+  final currentWeek = ref.watch(currentWeekNumberProvider);
+  if (currentWeek <= 1) return null;
+
+  final acknowledgement =
+      ref.watch(weeklySummaryAcknowledgementProvider).valueOrNull;
+  final expectedToken = '${budget.id}:$currentWeek';
+  if (acknowledgement == expectedToken) return null;
+
+  final expenses = ref.watch(allExpensesProvider);
+  final completedWeek = (currentWeek - 1).clamp(1, budget.durationWeeks);
+  final spent = expenses
+      .where(
+        (expense) =>
+            (expense.weekNumber ??
+                _getWeekNumber(
+                  expense.date,
+                  budget.startDate,
+                  budget.durationWeeks,
+                )) ==
+            completedWeek,
+      )
+      .fold<double>(0.0, (sum, expense) => sum + expense.amount);
+
+  return (
+    currentWeek: currentWeek,
+    completedWeek: completedWeek,
+    spent: spent,
+    weeklyBudget: budget.weeklyBudget,
+    wasOverBudget: budget.weeklyBudget > 0 && spent > budget.weeklyBudget,
+  );
 });
 
 final currentWeekExpensesProvider = Provider<double>((ref) {
@@ -327,7 +608,7 @@ final weeklyRemainingSpendinProvider = Provider<double>((ref) {
 });
 
 final totalRemainingProvider = Provider<double>((ref) {
-  final total = ref.watch(budgetTotalMoneyProvider);
+  final total = ref.watch(calculatedSpendableMoneyProvider);
   final spent = ref.watch(totalExpensesProvider);
   return total - spent;
 });
@@ -420,6 +701,66 @@ final budgetAdjustmentRecommendationsProvider =
     variances: variances,
     patterns: patterns,
   );
+});
+
+// ============ Protected Funds Providers ============
+
+class EmergencyWithdrawalsNotifier
+    extends AsyncNotifier<List<EmergencyWithdrawal>> {
+  @override
+  Future<List<EmergencyWithdrawal>> build() async {
+    final budget = ref.watch(currentBudgetProvider);
+    if (budget == null) return [];
+    return ExpenseService.instance.getEmergencyWithdrawals(budgetId: budget.id);
+  }
+
+  Future<void> recordWithdrawal({
+    required String budgetId,
+    required double amount,
+    required WithdrawalReason reason,
+    String? notes,
+  }) async {
+    final withdrawal = await ExpenseService.instance.recordEmergencyWithdrawal(
+      budgetId: budgetId,
+      amount: amount,
+      reason: reason,
+      notes: notes,
+    );
+    state = AsyncValue.data([...state.valueOrNull ?? [], withdrawal]);
+  }
+}
+
+final emergencyWithdrawalsProvider = AsyncNotifierProvider<
+    EmergencyWithdrawalsNotifier, List<EmergencyWithdrawal>>(
+  EmergencyWithdrawalsNotifier.new,
+);
+
+/// Available emergency fund (current balance minus total withdrawals).
+final availableEmergencyFundProvider = Provider<double>((ref) {
+  final budget = ref.watch(currentBudgetProvider);
+  final withdrawals = ref.watch(emergencyWithdrawalsProvider);
+
+  if (budget == null) return 0;
+  if (withdrawals.isLoading) return budget.emergencyTotal;
+
+  final totalWithdrawn =
+      (withdrawals.valueOrNull ?? []).fold(0.0, (sum, w) => sum + w.amount);
+  return (budget.emergencyTotal - totalWithdrawn).clamp(0, double.infinity);
+});
+
+/// Emergency fund headroom above the floor.
+final emergencyFundHeadroomProvider = Provider<double>((ref) {
+  final budget = ref.watch(currentBudgetProvider);
+  final available = ref.watch(availableEmergencyFundProvider);
+
+  if (budget == null) return 0;
+  return (available - budget.emergencyFloor).clamp(0, double.infinity);
+});
+
+/// Whether emergency fund can be withdrawn from (headroom > 0).
+final canWithdrawFromEmergencyProvider = Provider<bool>((ref) {
+  final headroom = ref.watch(emergencyFundHeadroomProvider);
+  return headroom > 0;
 });
 
 // ============ Helper Functions ============

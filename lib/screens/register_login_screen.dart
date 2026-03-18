@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:dio/dio.dart';
 import '../config/theme.dart';
 import '../providers/providers.dart';
+import '../services/auth_service.dart';
 import '../widgets/animated_widgets.dart';
 
 enum AuthMode { register, login }
@@ -128,6 +129,254 @@ class _RegisterLoginScreenState extends ConsumerState<RegisterLoginScreen> {
     }
   }
 
+  Future<void> _requestPasswordReset() async {
+    final emailController = TextEditingController(
+      text: _emailController.text.trim(),
+    );
+
+    final email = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTheme.surface,
+        title: const Text('Reset Password'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Enter your account email. If it exists, we will send a reset link.',
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: emailController,
+              autofocus: true,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                labelText: 'Email',
+                hintText: 'student@university.ac.tz',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              final email = emailController.text.trim();
+              if (email.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Please enter your email address.'),
+                    backgroundColor: AppTheme.danger,
+                  ),
+                );
+                return;
+              }
+              Navigator.pop(dialogContext, email);
+            },
+            child: const Text('Send Reset Link'),
+          ),
+        ],
+      ),
+    );
+
+    emailController.dispose();
+    if (email == null || email.isEmpty) return;
+
+    setState(() => _isLoading = true);
+
+    try {
+      final result = await AuthService.instance.forgotPassword(email: email);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result.message),
+          backgroundColor: AppTheme.accent,
+        ),
+      );
+
+      if (result.resetToken != null && result.resetToken!.isNotEmpty) {
+        await _showResetPasswordDialog(initialToken: result.resetToken);
+      }
+    } on DioException catch (e) {
+      final message =
+          (e.response?.data as Map<String, dynamic>?)?['message'] as String? ??
+              'Could not request password reset. Try again.';
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: AppTheme.danger,
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not request password reset. Try again.'),
+            backgroundColor: AppTheme.danger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _showResetPasswordDialog({String? initialToken}) async {
+    final tokenController = TextEditingController(text: initialToken ?? '');
+    final newPasswordController = TextEditingController();
+    final confirmPasswordController = TextEditingController();
+
+    final payload = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTheme.surface,
+        title: const Text('Reset With Token'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Paste your reset token and choose a new password.'),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: tokenController,
+              decoration: const InputDecoration(
+                labelText: 'Reset Token',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: newPasswordController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'New Password',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: confirmPasswordController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Confirm New Password',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext, {
+                'token': tokenController.text.trim(),
+                'newPassword': newPasswordController.text,
+                'confirmPassword': confirmPasswordController.text,
+              });
+            },
+            child: const Text('Reset Password'),
+          ),
+        ],
+      ),
+    );
+
+    tokenController.dispose();
+    newPasswordController.dispose();
+    confirmPasswordController.dispose();
+
+    if (payload == null) return;
+    if (!mounted) return;
+
+    final token = payload['token'] ?? '';
+    final newPassword = payload['newPassword'] ?? '';
+    final confirmPassword = payload['confirmPassword'] ?? '';
+
+    if (token.isEmpty || newPassword.isEmpty || confirmPassword.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please fill in token and both password fields.'),
+          backgroundColor: AppTheme.danger,
+        ),
+      );
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('New password must be at least 8 characters.'),
+          backgroundColor: AppTheme.danger,
+        ),
+      );
+      return;
+    }
+
+    if (newPassword != confirmPassword) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('New password and confirmation do not match.'),
+          backgroundColor: AppTheme.danger,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final message = await AuthService.instance.resetPassword(
+        token: token,
+        newPassword: newPassword,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _mode = AuthMode.login;
+        _passwordController.clear();
+        _confirmPasswordController.clear();
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: AppTheme.accent,
+        ),
+      );
+    } on DioException catch (e) {
+      final message =
+          (e.response?.data as Map<String, dynamic>?)?['message'] as String? ??
+              'Could not reset password. The token may be invalid or expired.';
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: AppTheme.danger,
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content:
+                Text('Could not reset password. The token may be invalid.'),
+            backgroundColor: AppTheme.danger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -151,8 +400,8 @@ class _RegisterLoginScreenState extends ConsumerState<RegisterLoginScreen> {
                     _mode == AuthMode.register
                         ? 'Join thousands of students managing money smarter'
                         : 'Welcome back! Log in to your account',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.textMuted,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppTheme.textPrimary.withValues(alpha: 0.9),
                         ),
                   ),
 
@@ -164,6 +413,7 @@ class _RegisterLoginScreenState extends ConsumerState<RegisterLoginScreen> {
                       label: 'Full Name',
                       controller: _nameController,
                       placeholder: 'Amara Njoku',
+                      textInputAction: TextInputAction.next,
                     ),
                     const SizedBox(height: 12),
                   ],
@@ -173,6 +423,7 @@ class _RegisterLoginScreenState extends ConsumerState<RegisterLoginScreen> {
                     controller: _emailController,
                     placeholder: 'student@university.ac.tz',
                     keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
                   ),
                   const SizedBox(height: 12),
 
@@ -180,6 +431,11 @@ class _RegisterLoginScreenState extends ConsumerState<RegisterLoginScreen> {
                     label: 'Password',
                     controller: _passwordController,
                     showPassword: _showPassword,
+                    textInputAction: _mode == AuthMode.register
+                        ? TextInputAction.next
+                        : TextInputAction.done,
+                    onSubmitted:
+                        _mode == AuthMode.login ? (_) => _handleAuth() : null,
                     onVisibilityToggle: () {
                       setState(() => _showPassword = !_showPassword);
                     },
@@ -191,6 +447,8 @@ class _RegisterLoginScreenState extends ConsumerState<RegisterLoginScreen> {
                       label: 'Confirm Password',
                       controller: _confirmPasswordController,
                       showPassword: _showConfirmPassword,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _handleAuth(),
                       onVisibilityToggle: () {
                         setState(
                             () => _showConfirmPassword = !_showConfirmPassword);
@@ -200,15 +458,36 @@ class _RegisterLoginScreenState extends ConsumerState<RegisterLoginScreen> {
                   ],
 
                   if (_mode == AuthMode.login)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        'Forgot password?',
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: AppTheme.accent,
-                              fontSize: 11,
-                            ),
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          onPressed: _requestPasswordReset,
+                          child: Text(
+                            'Forgot password?',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  color: AppTheme.accent,
+                                  fontSize: 11,
+                                ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => _showResetPasswordDialog(),
+                          child: Text(
+                            'I have a reset token',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  color: AppTheme.textMuted,
+                                  fontSize: 11,
+                                ),
+                          ),
+                        ),
+                      ],
                     ),
 
                   const SizedBox(height: 20),
@@ -221,8 +500,8 @@ class _RegisterLoginScreenState extends ConsumerState<RegisterLoginScreen> {
                       isLoading: _isLoading,
                       child: Text(
                         _mode == AuthMode.register
-                            ? 'Create Account →'
-                            : 'Log In →',
+                            ? 'Create Account'
+                            : 'Log In',
                       ),
                     ),
                   ),
@@ -242,38 +521,65 @@ class _RegisterLoginScreenState extends ConsumerState<RegisterLoginScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: null, // TODO: Implement Google auth
+                          onPressed: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Google sign-in is coming soon.'),
+                              ),
+                            );
+                          },
                           style: OutlinedButton.styleFrom(
                             side: const BorderSide(color: AppTheme.border),
                             padding: const EdgeInsets.symmetric(vertical: 11),
                           ),
-                          child: Text(
-                            '🔵 Google',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.g_mobiledata, size: 18),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Google',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: null, // TODO: Implement Facebook auth
+                          onPressed: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content:
+                                    Text('Facebook sign-in is coming soon.'),
+                              ),
+                            );
+                          },
                           style: OutlinedButton.styleFrom(
                             side: const BorderSide(color: AppTheme.border),
                             padding: const EdgeInsets.symmetric(vertical: 11),
                           ),
-                          child: Text(
-                            '📘 Facebook',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.facebook, size: 16),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Facebook',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -295,8 +601,8 @@ class _RegisterLoginScreenState extends ConsumerState<RegisterLoginScreen> {
                             .labelSmall
                             ?.copyWith(color: AppTheme.textMuted),
                       ),
-                      GestureDetector(
-                        onTap: () {
+                      TextButton(
+                        onPressed: () {
                           setState(() {
                             _mode = _mode == AuthMode.register
                                 ? AuthMode.login
@@ -305,11 +611,6 @@ class _RegisterLoginScreenState extends ConsumerState<RegisterLoginScreen> {
                         },
                         child: Text(
                           _mode == AuthMode.register ? 'Log In' : 'Sign Up',
-                          style:
-                              Theme.of(context).textTheme.labelSmall?.copyWith(
-                                    color: AppTheme.accent,
-                                    fontWeight: FontWeight.w700,
-                                  ),
                         ),
                       ),
                     ],
@@ -328,18 +629,26 @@ class _RegisterLoginScreenState extends ConsumerState<RegisterLoginScreen> {
     required TextEditingController controller,
     required String placeholder,
     TextInputType keyboardType = TextInputType.text,
+    TextInputAction textInputAction = TextInputAction.next,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: Theme.of(context).textTheme.labelSmall,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: AppTheme.textPrimary,
+                fontSize: 12,
+              ),
         ),
         const SizedBox(height: 5),
         TextField(
           controller: controller,
           keyboardType: keyboardType,
+          textInputAction: textInputAction,
+          autofillHints: keyboardType == TextInputType.emailAddress
+              ? const [AutofillHints.email]
+              : null,
           decoration: InputDecoration(
             hintText: placeholder,
             border: OutlineInputBorder(
@@ -372,6 +681,8 @@ class _RegisterLoginScreenState extends ConsumerState<RegisterLoginScreen> {
     required String label,
     required TextEditingController controller,
     required bool showPassword,
+    required TextInputAction textInputAction,
+    ValueChanged<String>? onSubmitted,
     required VoidCallback onVisibilityToggle,
   }) {
     return Column(
@@ -379,12 +690,18 @@ class _RegisterLoginScreenState extends ConsumerState<RegisterLoginScreen> {
       children: [
         Text(
           label,
-          style: Theme.of(context).textTheme.labelSmall,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: AppTheme.textPrimary,
+                fontSize: 12,
+              ),
         ),
         const SizedBox(height: 5),
         TextField(
           controller: controller,
           obscureText: !showPassword,
+          textInputAction: textInputAction,
+          autofillHints: const [AutofillHints.password],
+          onSubmitted: onSubmitted,
           decoration: InputDecoration(
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.md),
@@ -402,15 +719,14 @@ class _RegisterLoginScreenState extends ConsumerState<RegisterLoginScreen> {
               horizontal: 14,
               vertical: 12,
             ),
-            suffixIcon: GestureDetector(
-              onTap: onVisibilityToggle,
-              child: Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: Text(
-                  showPassword ? '👁' : '👁‍🗨',
-                  style: const TextStyle(fontSize: 16),
-                ),
+            suffixIcon: IconButton(
+              onPressed: onVisibilityToggle,
+              icon: Icon(
+                showPassword ? Icons.visibility_off : Icons.visibility,
+                size: 18,
+                color: AppTheme.textPrimary.withValues(alpha: 0.85),
               ),
+              tooltip: showPassword ? 'Hide password' : 'Show password',
             ),
           ),
           style: const TextStyle(

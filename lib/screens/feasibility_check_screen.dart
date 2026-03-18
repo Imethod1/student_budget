@@ -118,7 +118,7 @@ class _FeasibilityCheckScreenState
                   isLoading: _isCreating,
                   child: Text(isFeasible
                       ? 'Go to My Dashboard'
-                      : 'Continue with Adjustments →'),
+                      : 'Continue with Adjustments'),
                 ),
               ),
             ],
@@ -129,13 +129,20 @@ class _FeasibilityCheckScreenState
   }
 
   Widget _buildFeasibleState(BuildContext context) {
+    final backendCarryover = ref.watch(lastBudgetCarryoverProvider);
+    final previewCarryover = ref.watch(budgetCarryoverPreviewProvider);
+    final carryover = backendCarryover ?? previewCarryover.valueOrNull;
+    final isCheckingPreview =
+        backendCarryover == null && previewCarryover.isLoading;
+
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         const SizedBox(height: 40),
-        const Text(
-          '✅',
-          style: TextStyle(fontSize: 60),
+        const Icon(
+          Icons.check_circle,
+          size: 60,
+          color: AppTheme.accent,
         ),
         const SizedBox(height: 16),
         Text(
@@ -152,8 +159,197 @@ class _FeasibilityCheckScreenState
               ),
           textAlign: TextAlign.center,
         ),
+        if (isCheckingPreview) ...[
+          const SizedBox(height: 20),
+          Text(
+            'Checking carry-over details from your previous budget...',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: AppTheme.textMuted,
+                ),
+          ),
+        ],
+        if (carryover != null &&
+            (carryover['applied'] == true ||
+                carryover['applied_to_total'] == true)) ...[
+          const SizedBox(height: 20),
+          _buildCarryoverBanner(context, carryover),
+        ],
         const SizedBox(height: 60),
       ],
+    );
+  }
+
+  String _fmtAmount(double v) =>
+      'TZS ${v.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}';
+
+  Widget _buildCarryoverBanner(
+      BuildContext context, Map<String, dynamic> carryover) {
+    final isPreview = carryover['is_preview'] == true;
+    final savingsCarried =
+        (carryover['savings_carried_forward'] as num?)?.toDouble() ?? 0;
+    final emergencyCarried =
+        (carryover['emergency_carried_forward'] as num?)?.toDouble() ?? 0;
+    final adjustedSavings =
+        (carryover['adjusted_savings_fund'] as num?)?.toDouble();
+    final adjustedEmergency =
+        (carryover['adjusted_emergency_fund'] as num?)?.toDouble();
+    final adjustedTotal =
+        (carryover['adjusted_total_money'] as num?)?.toDouble();
+    final inputTotal = (carryover['input_total_money'] as num?)?.toDouble();
+    final appliedToTotal = carryover['applied_to_total'] == true;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppTheme.accent.withValues(alpha: 0.07),
+        border: Border.all(color: AppTheme.accent.withValues(alpha: 0.3)),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.savings_outlined,
+                  size: 15, color: AppTheme.accent),
+              const SizedBox(width: 6),
+              Text(
+                isPreview
+                    ? 'Carry-Over Preview Before Final Submit'
+                    : 'Carry-Over Applied From Previous Budget',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.accent,
+                    ),
+              ),
+            ],
+          ),
+          if (isPreview) ...[
+            const SizedBox(height: 4),
+            Text(
+              'These values are calculated from your active budget and emergency withdrawals.',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppTheme.textMuted,
+                    fontSize: 10,
+                  ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          if (savingsCarried > 0)
+            _buildCarryoverRow(
+              context,
+              'Savings balance carried',
+              savingsCarried,
+              appliedToTotal ? adjustedSavings : null,
+            ),
+          if (emergencyCarried > 0)
+            _buildCarryoverRow(
+              context,
+              'Emergency balance carried',
+              emergencyCarried,
+              appliedToTotal ? adjustedEmergency : null,
+            ),
+          if (!appliedToTotal) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Your toggle keeps total budget unchanged; carry-over is shown for reference.',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppTheme.textMuted,
+                    fontSize: 10,
+                  ),
+            ),
+          ],
+          if (appliedToTotal &&
+              adjustedTotal != null &&
+              inputTotal != null) ...[
+            const SizedBox(height: 6),
+            const Divider(height: 1, thickness: 1),
+            const SizedBox(height: 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Budget total (adjusted)',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: AppTheme.textMuted,
+                      ),
+                ),
+                RichText(
+                  text: TextSpan(
+                    children: [
+                      TextSpan(
+                        text: _fmtAmount(inputTotal),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: AppTheme.textMuted,
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                      ),
+                      const TextSpan(text: '  '),
+                      TextSpan(
+                        text: _fmtAmount(adjustedTotal),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.textPrimary,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCarryoverRow(
+    BuildContext context,
+    String label,
+    double added,
+    double? newTotal,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(color: AppTheme.textMuted),
+          ),
+          Row(
+            children: [
+              Text(
+                '+${_fmtAmount(added)}',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: AppTheme.accent,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+              if (newTotal != null) ...[
+                Text(
+                  '  →  ',
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelSmall
+                      ?.copyWith(color: AppTheme.textMuted),
+                ),
+                Text(
+                  _fmtAmount(newTotal),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                      ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -166,9 +362,10 @@ class _FeasibilityCheckScreenState
     return Column(
       children: [
         const Center(
-          child: Text(
-            '⚠️',
-            style: TextStyle(fontSize: 60),
+          child: Icon(
+            Icons.warning_amber_rounded,
+            size: 60,
+            color: AppTheme.warn,
           ),
         ),
         const SizedBox(height: 16),

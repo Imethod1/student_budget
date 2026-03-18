@@ -36,17 +36,179 @@ function calculateAllocations(inputs) {
   };
 }
 
+const REQUIRED_BUDGET_INPUT_FIELDS = [
+  'total_money',
+  'duration_weeks',
+  'breakfast_cost',
+  'lunch_cost',
+  'dinner_cost',
+  'transport_cost_per_trip',
+  'transport_trips_per_day',
+  'campus_days_per_week',
+  'academic_weekly_cost',
+  'savings_fund',
+  'emergency_fund'
+];
+
+function hasMissingBudgetInputs(payload) {
+  return REQUIRED_BUDGET_INPUT_FIELDS.some(
+    (key) => payload[key] === undefined || payload[key] === null || payload[key] === ''
+  );
+}
+
+function normalizeBudgetInputs(rawInputs) {
+  return {
+    total_money: Number(rawInputs.total_money),
+    duration_weeks: Number(rawInputs.duration_weeks),
+    breakfast_cost: Number(rawInputs.breakfast_cost),
+    lunch_cost: Number(rawInputs.lunch_cost),
+    dinner_cost: Number(rawInputs.dinner_cost),
+    transport_cost_per_trip: Number(rawInputs.transport_cost_per_trip),
+    transport_trips_per_day: Number(rawInputs.transport_trips_per_day),
+    campus_days_per_week: Number(rawInputs.campus_days_per_week),
+    academic_weekly_cost: Number(rawInputs.academic_weekly_cost),
+    savings_fund: Number(rawInputs.savings_fund),
+    emergency_fund: Number(rawInputs.emergency_fund)
+  };
+}
+
+function validateBudgetInputs(inputs) {
+  if (
+    Object.values(inputs).some((value) => !Number.isFinite(value)) ||
+    !Number.isInteger(inputs.duration_weeks) ||
+    !Number.isInteger(inputs.transport_trips_per_day) ||
+    !Number.isInteger(inputs.campus_days_per_week)
+  ) {
+    return { valid: false, message: 'Invalid numeric value in budget inputs' };
+  }
+
+  if (
+    inputs.total_money <= 0 ||
+    inputs.duration_weeks <= 0 ||
+    inputs.breakfast_cost < 0 ||
+    inputs.lunch_cost < 0 ||
+    inputs.dinner_cost < 0 ||
+    inputs.transport_cost_per_trip < 0 ||
+    inputs.transport_trips_per_day < 0 ||
+    inputs.campus_days_per_week < 0 ||
+    inputs.academic_weekly_cost < 0 ||
+    inputs.savings_fund < 0 ||
+    inputs.emergency_fund < 0
+  ) {
+    return {
+      valid: false,
+      message: 'Budget values must be non-negative and duration must be positive'
+    };
+  }
+
+  if (inputs.savings_fund + inputs.emergency_fund > inputs.total_money) {
+    return {
+      valid: false,
+      message: 'Savings and emergency funds cannot exceed total money'
+    };
+  }
+
+  return { valid: true };
+}
+
 // Create a new budget
 const createBudget = async (req, res, next) => {
   try {
     const userId = req.user.id;
     const inputs = req.body;
+
     // Basic validation
-    if (!inputs.total_money || !inputs.duration_weeks || !inputs.breakfast_cost || !inputs.lunch_cost || !inputs.dinner_cost || !inputs.transport_cost_per_trip || !inputs.transport_trips_per_day || !inputs.campus_days_per_week || !inputs.academic_weekly_cost || !inputs.savings_fund || !inputs.emergency_fund) {
+    if (hasMissingBudgetInputs(inputs)) {
       return res.status(400).json({ success: false, message: 'Missing required budget inputs' });
     }
+
+    const includeCarryover = !(
+      inputs.include_carryover === false ||
+      inputs.include_carryover === 'false'
+    );
+    const applyCarryoverToTotal =
+      inputs.apply_carryover_to_total === true ||
+      inputs.apply_carryover_to_total === 'true';
+
+    let previousBudgetId = null;
+    let savingsCarriedForward = 0;
+    let emergencyCarriedForward = 0;
+    let totalEmergencyWithdrawals = 0;
+
+    const previousBudgetResult = await db.query(
+      `SELECT
+         id,
+         savings_fund,
+         emergency_fund
+       FROM budgets
+       WHERE user_id = $1 AND status = 'active'
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [userId]
+    );
+
+    if (previousBudgetResult.rows.length > 0) {
+      const previousBudget = previousBudgetResult.rows[0];
+      previousBudgetId = previousBudget.id;
+
+      if (includeCarryover) {
+        const withdrawalsResult = await db.query(
+          `SELECT COALESCE(SUM(amount), 0) AS withdrawn_total
+           FROM emergency_withdrawals
+           WHERE budget_id = $1 AND user_id = $2`,
+          [previousBudgetId, userId]
+        );
+
+        totalEmergencyWithdrawals = Number(withdrawalsResult.rows[0]?.withdrawn_total || 0);
+        savingsCarriedForward = Math.max(0, Number(previousBudget.savings_fund || 0));
+        emergencyCarriedForward = Math.max(
+          0,
+          Number(previousBudget.emergency_fund || 0) - totalEmergencyWithdrawals
+        );
+      }
+    }
+
+    let adjustedTotalMoney = Number(inputs.total_money);
+    if (!Number.isFinite(adjustedTotalMoney) || adjustedTotalMoney <= 0) {
+      return res.status(400).json({ success: false, message: 'total_money must be a positive number' });
+    }
+
+    let adjustedSavingsFund = Number(inputs.savings_fund);
+    let adjustedEmergencyFund = Number(inputs.emergency_fund);
+
+    if (!Number.isFinite(adjustedSavingsFund) || adjustedSavingsFund < 0) {
+      return res.status(400).json({ success: false, message: 'savings_fund must be a non-negative number' });
+    }
+
+    if (!Number.isFinite(adjustedEmergencyFund) || adjustedEmergencyFund < 0) {
+      return res.status(400).json({ success: false, message: 'emergency_fund must be a non-negative number' });
+    }
+
+    if (includeCarryover && applyCarryoverToTotal && previousBudgetId !== null) {
+      adjustedTotalMoney += savingsCarriedForward + emergencyCarriedForward;
+      adjustedSavingsFund += savingsCarriedForward;
+      adjustedEmergencyFund += emergencyCarriedForward;
+    }
+
+    const normalizedInputs = {
+      ...inputs,
+      total_money: adjustedTotalMoney,
+      savings_fund: adjustedSavingsFund,
+      emergency_fund: adjustedEmergencyFund
+    };
+
+    if (
+      Number(normalizedInputs.savings_fund) + Number(normalizedInputs.emergency_fund) >
+      Number(normalizedInputs.total_money)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Savings and emergency funds cannot exceed total money'
+      });
+    }
+
     // Calculate allocations
-    const calc = calculateAllocations(inputs);
+    const calc = calculateAllocations(normalizedInputs);
     // Save budget
     const result = await db.query(
       `INSERT INTO budgets (
@@ -54,27 +216,31 @@ const createBudget = async (req, res, next) => {
         breakfast_cost, lunch_cost, dinner_cost, transport_cost_per_trip, transport_trips_per_day, campus_days_per_week, academic_weekly_cost,
         emergency_fund, savings_fund,
         food_allocation, transport_allocation, academic_allocation, personal_allocation, buffer_allocation, other_allocation,
-        is_feasible, feasibility_solution_applied, status, created_at, updated_at
+        is_feasible, feasibility_solution_applied,
+        previous_budget_id, savings_carried_forward, emergency_carried_forward, total_emergency_withdrawals,
+        status, created_at, updated_at
       ) VALUES (
         $1, $2, $3, CURRENT_DATE, CURRENT_DATE + ($3::int * INTERVAL '1 week'),
         $4, $5, $6, $7, $8, $9, $10,
         $11, $12,
         $13, $14, $15, $16, $17, $18,
-        $19, $20, 'active', NOW(), NOW()
+        $19, $20,
+        $21, $22, $23, $24,
+        'active', NOW(), NOW()
       ) RETURNING *`,
       [
         userId,
-        inputs.total_money,
-        inputs.duration_weeks,
-        inputs.breakfast_cost,
-        inputs.lunch_cost,
-        inputs.dinner_cost,
-        inputs.transport_cost_per_trip,
-        inputs.transport_trips_per_day,
-        inputs.campus_days_per_week,
-        inputs.academic_weekly_cost,
-        inputs.emergency_fund,
-        inputs.savings_fund,
+        normalizedInputs.total_money,
+        normalizedInputs.duration_weeks,
+        normalizedInputs.breakfast_cost,
+        normalizedInputs.lunch_cost,
+        normalizedInputs.dinner_cost,
+        normalizedInputs.transport_cost_per_trip,
+        normalizedInputs.transport_trips_per_day,
+        normalizedInputs.campus_days_per_week,
+        normalizedInputs.academic_weekly_cost,
+        normalizedInputs.emergency_fund,
+        normalizedInputs.savings_fund,
         calc.allocations.food_allocation,
         calc.allocations.transport_allocation,
         calc.allocations.academic_allocation,
@@ -82,10 +248,41 @@ const createBudget = async (req, res, next) => {
         calc.allocations.buffer_allocation,
         calc.allocations.other_allocation,
         calc.feasible,
-        calc.feasible ? null : 'infeasible'
+        calc.feasible ? null : 'infeasible',
+        previousBudgetId,
+        savingsCarriedForward,
+        emergencyCarriedForward,
+        totalEmergencyWithdrawals
       ]
     );
-    res.status(201).json({ success: true, budget: result.rows[0], calculation: calc });
+
+    if (previousBudgetId) {
+      await db.query(
+        `UPDATE budgets
+         SET status = 'completed', updated_at = NOW()
+         WHERE id = $1 AND user_id = $2`,
+        [previousBudgetId, userId]
+      );
+    }
+
+    res.status(201).json({
+      success: true,
+      budget: result.rows[0],
+      calculation: calc,
+      carryover: {
+        applied: includeCarryover && previousBudgetId !== null,
+        applied_to_total:
+          includeCarryover && applyCarryoverToTotal && previousBudgetId !== null,
+        input_total_money: Number(inputs.total_money),
+        adjusted_total_money: adjustedTotalMoney,
+        adjusted_savings_fund: adjustedSavingsFund,
+        adjusted_emergency_fund: adjustedEmergencyFund,
+        previous_budget_id: previousBudgetId,
+        savings_carried_forward: savingsCarriedForward,
+        emergency_carried_forward: emergencyCarriedForward,
+        total_emergency_withdrawals: totalEmergencyWithdrawals,
+      }
+    });
   } catch (err) {
     next(err);
   }
@@ -315,14 +512,163 @@ const updateBudget = async (req, res, next) => {
   }
 };
 
+const ALLOWED_WITHDRAWAL_REASONS = new Set([
+  'studentExpense',
+  'medicalEmergency',
+  'transportationEmergency',
+  'other'
+]);
+
+// Record emergency withdrawal with floor-protected headroom checks.
+const recordEmergencyWithdrawal = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const { budgetId } = req.params;
+    const { amount, reason, notes } = req.body;
+
+    if (!budgetId) {
+      return res.status(400).json({ success: false, message: 'Missing budgetId param' });
+    }
+
+    const parsedAmount = Number(amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Withdrawal amount must be a positive number'
+      });
+    }
+
+    if (!ALLOWED_WITHDRAWAL_REASONS.has(reason)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid withdrawal reason'
+      });
+    }
+
+    const budgetResult = await db.query(
+      `SELECT
+         b.id,
+         b.emergency_fund,
+         COALESCE(b.min_emergency_fund, b.emergency_fund) AS emergency_floor,
+         COALESCE(SUM(w.amount), 0) AS withdrawn_total
+       FROM budgets b
+       LEFT JOIN emergency_withdrawals w ON w.budget_id = b.id
+       WHERE b.id = $1 AND b.user_id = $2
+       GROUP BY b.id`,
+      [budgetId, userId]
+    );
+
+    if (budgetResult.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Budget not found' });
+    }
+
+    const budget = budgetResult.rows[0];
+    const emergencyFund = Number(budget.emergency_fund);
+    const emergencyFloor = Number(budget.emergency_floor);
+    const withdrawnTotal = Number(budget.withdrawn_total);
+    const maxWithdrawable = Math.max(0, emergencyFund - emergencyFloor - withdrawnTotal);
+
+    if (maxWithdrawable <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No emergency headroom available above floor'
+      });
+    }
+
+    if (parsedAmount > maxWithdrawable) {
+      return res.status(400).json({
+        success: false,
+        message: `Withdrawal exceeds available headroom (${maxWithdrawable.toFixed(2)} TZS)`
+      });
+    }
+
+    const insertResult = await db.query(
+      `INSERT INTO emergency_withdrawals (
+         budget_id,
+         user_id,
+         amount,
+         reason,
+         notes,
+         withdrawn_at,
+         is_approved,
+         approved_by,
+         created_at,
+         updated_at
+       ) VALUES ($1, $2, $3, $4, $5, NOW(), true, NULL, NOW(), NOW())
+       RETURNING *`,
+      [
+        budgetId,
+        userId,
+        parsedAmount,
+        reason,
+        notes ? String(notes).trim() : null
+      ]
+    );
+
+    res.status(201).json({
+      success: true,
+      message: 'Emergency withdrawal recorded',
+      withdrawal: insertResult.rows[0]
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// List emergency withdrawals for a budget.
+const getEmergencyWithdrawals = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const { budgetId } = req.params;
+
+    if (!budgetId) {
+      return res.status(400).json({ success: false, message: 'Missing budgetId param' });
+    }
+
+    const budgetExists = await db.query(
+      'SELECT id FROM budgets WHERE id = $1 AND user_id = $2',
+      [budgetId, userId]
+    );
+
+    if (budgetExists.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Budget not found' });
+    }
+
+    const result = await db.query(
+      `SELECT *
+       FROM emergency_withdrawals
+       WHERE budget_id = $1 AND user_id = $2
+       ORDER BY withdrawn_at DESC, created_at DESC`,
+      [budgetId, userId]
+    );
+
+    res.json({
+      success: true,
+      withdrawals: result.rows
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 // Get budget history
 const getBudgetHistory = async (req, res, next) => {
   try {
-    // TODO: Fetch all budgets for user from database
+    const userId = req.user.id;
 
-    res.status(501).json({
-      success: false,
-      message: 'Get budget history endpoint not yet implemented'
+    const result = await db.query(
+      `SELECT *
+       FROM budgets
+       WHERE user_id = $1
+       ORDER BY created_at DESC`,
+      [userId]
+    );
+
+    const budgets = result.rows;
+    res.json({
+      success: true,
+      count: budgets.length,
+      budgets
     });
   } catch (err) {
     next(err);
@@ -332,12 +678,30 @@ const getBudgetHistory = async (req, res, next) => {
 // Calculate budget
 const calculateBudget = async (req, res, next) => {
   try {
-    // TODO: Use budget calculation logic
-    // TODO: Return calculated allocations
+    const inputs = req.body;
 
-    res.status(501).json({
-      success: false,
-      message: 'Calculate budget endpoint not yet implemented'
+    if (hasMissingBudgetInputs(inputs)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Missing required budget inputs'
+      });
+    }
+
+    const normalizedInputs = normalizeBudgetInputs(inputs);
+    const validation = validateBudgetInputs(normalizedInputs);
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        message: validation.message
+      });
+    }
+
+    const calculation = calculateAllocations(normalizedInputs);
+
+    return res.json({
+      success: true,
+      calculation,
+      inputs: normalizedInputs
     });
   } catch (err) {
     next(err);
@@ -569,6 +933,8 @@ module.exports = {
   createBudget,
   getCurrentBudget,
   updateBudget,
+  recordEmergencyWithdrawal,
+  getEmergencyWithdrawals,
   getBudgetHistory,
   calculateBudget,
   feasibilityCheck,

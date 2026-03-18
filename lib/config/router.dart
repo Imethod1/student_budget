@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../models/models.dart';
 import '../providers/providers.dart';
 import '../screens/splash_screen.dart';
 import '../screens/register_login_screen.dart';
@@ -9,6 +10,7 @@ import '../screens/budget_setup_step3_screen.dart';
 import '../screens/feasibility_check_screen.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/add_expense_screen.dart';
+import '../screens/edit_expense_screen.dart';
 import '../screens/expense_history_screen.dart';
 import '../screens/reports_screen.dart';
 import '../screens/protected_funds_screen.dart';
@@ -20,9 +22,10 @@ import '../screens/future_income_screen.dart';
 import '../widgets/main_shell.dart';
 import '../screens/admin_budget_review_screen.dart';
 import '../screens/admin_expense_log_screen.dart';
+import '../screens/reset_password_screen.dart';
 
 /// Routes that are accessible without authentication.
-const _publicRoutes = ['/', '/register', '/login'];
+const _publicRoutes = ['/', '/register', '/login', '/reset-password'];
 
 /// Custom page transition: fade + slide from bottom
 CustomTransitionPage<T> _slideFromBottomTransition<T>({
@@ -73,6 +76,7 @@ CustomTransitionPage<T> _fadeTransition<T>({
 final routerProvider = Provider((ref) {
   // Listen to auth state so the router rebuilds on login/logout.
   final isAuthenticated = ref.watch(isAuthenticatedProvider);
+  final isAdmin = ref.watch(isAdminProvider);
 
   return GoRouter(
     initialLocation: '/',
@@ -81,6 +85,7 @@ final routerProvider = Provider((ref) {
       final isPublic = _publicRoutes.contains(location) ||
           location.startsWith('/budget-setup');
       if (!isAuthenticated && !isPublic) return '/login';
+      if (location.startsWith('/admin') && !isAdmin) return '/dashboard';
       return null;
     },
     routes: [
@@ -108,6 +113,18 @@ final routerProvider = Provider((ref) {
         pageBuilder: (context, state) => _fadeTransition(
           child: const RegisterLoginScreen(
             initialMode: AuthMode.login,
+          ),
+          state: state,
+        ),
+      ),
+
+      // Password Reset — linked from email (token passed as query param ?token=...)
+      GoRoute(
+        path: '/reset-password',
+        name: 'reset-password',
+        pageBuilder: (context, state) => _fadeTransition(
+          child: ResetPasswordScreen(
+            initialToken: state.uri.queryParameters['token'],
           ),
           state: state,
         ),
@@ -184,6 +201,30 @@ final routerProvider = Provider((ref) {
           child: const FutureIncomeScreen(),
           state: state,
         ),
+      ),
+
+      // Edit Expense — full-screen, opened from History actions
+      GoRoute(
+        path: '/edit-expense',
+        name: 'edit-expense',
+        pageBuilder: (context, state) {
+          final expense = state.extra as Expense?;
+          if (expense == null) {
+            return _slideFromBottomTransition(
+              child: const Scaffold(
+                body: Center(
+                  child: Text('Expense details missing. Open from History.'),
+                ),
+              ),
+              state: state,
+            );
+          }
+
+          return _slideFromBottomTransition(
+            child: EditExpenseScreen(expense: expense),
+            state: state,
+          );
+        },
       ),
 
       // Admin Panel — full-screen, accessible from Profile

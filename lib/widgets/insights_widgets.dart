@@ -4,7 +4,7 @@ import '../models/models.dart';
 
 /// Spending insight card with icon, title, and description
 class InsightCard extends StatelessWidget {
-  final String emoji;
+  final IconData icon;
   final String title;
   final String description;
   final Color? accentColor;
@@ -12,7 +12,7 @@ class InsightCard extends StatelessWidget {
 
   const InsightCard({
     Key? key,
-    required this.emoji,
+    required this.icon,
     required this.title,
     required this.description,
     this.accentColor,
@@ -21,48 +21,53 @@ class InsightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppTheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: accentColor ?? AppTheme.border,
-            width: 1.5,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: accentColor ?? AppTheme.border,
+              width: 1.5,
+            ),
           ),
-        ),
-        child: Row(
-          children: [
-            Text(
-              emoji,
-              style: const TextStyle(fontSize: 28),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: accentColor ?? AppTheme.textPrimary,
-                        ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    description,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontSize: 12,
-                          color: AppTheme.textMuted,
-                        ),
-                  ),
-                ],
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 24,
+                color: accentColor ?? AppTheme.textPrimary,
               ),
-            ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: accentColor ?? AppTheme.textPrimary,
+                          ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      description,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontSize: 12,
+                            color: AppTheme.textMuted,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -181,6 +186,21 @@ class TopSpendingCategory extends StatelessWidget {
     required this.percentage,
   }) : super(key: key);
 
+  IconData get _categoryIcon {
+    switch (category) {
+      case ExpenseCategory.food:
+        return Icons.restaurant_outlined;
+      case ExpenseCategory.transport:
+        return Icons.directions_bus_outlined;
+      case ExpenseCategory.academic:
+        return Icons.menu_book_outlined;
+      case ExpenseCategory.personal:
+        return Icons.person_outline;
+      case ExpenseCategory.other:
+        return Icons.category_outlined;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -205,9 +225,10 @@ class TopSpendingCategory extends StatelessWidget {
               color: AppTheme.surface,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Text(
-              category.emoji,
-              style: const TextStyle(fontSize: 28),
+            child: Icon(
+              _categoryIcon,
+              size: 28,
+              color: AppTheme.accent,
             ),
           ),
           const SizedBox(width: 12),

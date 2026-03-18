@@ -1,8 +1,11 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import '../config/theme.dart';
 import '../models/models.dart';
 import '../providers/providers.dart';
@@ -58,14 +61,43 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     };
 
     final jsonData = const JsonEncoder.withIndent('  ').convert(payload);
-    await Clipboard.setData(ClipboardData(text: jsonData));
 
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Export data copied to clipboard as JSON'),
-      ),
-    );
+    // Write to a temp file then share / save via the OS share sheet.
+    try {
+      final dir = await getTemporaryDirectory();
+      final timestamp =
+          DateTime.now().toIso8601String().replaceAll(RegExp(r'[:\.]'), '-');
+      final file = File('${dir.path}/budget_export_$timestamp.json');
+      await file.writeAsString(jsonData);
+
+      final result = await Share.shareXFiles(
+        [
+          XFile(file.path,
+              mimeType: 'application/json',
+              name: 'budget_export_$timestamp.json')
+        ],
+        subject: 'Student Budget Export',
+      );
+
+      if (!mounted) return;
+      if (result.status == ShareResultStatus.success ||
+          result.status == ShareResultStatus.dismissed) {
+        // Dismissed is not an error – user closed the share sheet intentionally.
+        return;
+      }
+      // Unexpected status – fall through to clipboard fallback.
+      throw Exception('Share result: ${result.status}');
+    } catch (e) {
+      // Fallback: copy JSON to clipboard (useful on platforms where
+      // share_plus cannot write temp files, e.g. web).
+      await Clipboard.setData(ClipboardData(text: jsonData));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Export copied to clipboard (share unavailable)'),
+        ),
+      );
+    }
   }
 
   Map<String, dynamic> _budgetToJson(Budget budget) {
@@ -105,9 +137,74 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     };
   }
 
+  Future<void> _showSemesterLengthDialog(int currentWeeks) async {
+    final controller = TextEditingController(text: currentWeeks.toString());
+
+    final selectedWeeks = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTheme.surface,
+        title: const Text('Default Semester Length'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Set how many weeks your semester usually has.'),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                hintText: 'e.g. 15',
+                suffixText: 'weeks',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              final parsed = int.tryParse(controller.text.trim());
+              if (parsed == null || parsed < 4 || parsed > 52) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Please enter a valid value (4 - 52 weeks).'),
+                    backgroundColor: AppTheme.danger,
+                  ),
+                );
+                return;
+              }
+              Navigator.pop(dialogContext, parsed);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+
+    if (selectedWeeks == null) return;
+
+    await ref
+        .read(semesterWeeksProvider.notifier)
+        .setSemesterWeeks(selectedWeeks);
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Default semester set to $selectedWeeks weeks.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentUser = ref.watch(currentUserProvider);
+    final currentBudget = ref.watch(currentBudgetProvider);
+    final themeMode = ref.watch(themeModeProvider);
+    final semesterWeeks = ref.watch(semesterWeeksProvider);
 
     if (currentUser == null) {
       return Scaffold(
@@ -116,12 +213,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       );
     }
 
-    final initials = currentUser.fullName
-        .split(' ')
-        .map((e) => e[0])
-        .join()
-        .toUpperCase()
-        .substring(0, 2);
+    final nameParts = currentUser.fullName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+    final initials = (nameParts.isEmpty
+            ? 'U'
+            : nameParts.take(2).map((part) => part[0]).join())
+        .toUpperCase();
 
     return Scaffold(
         backgroundColor: AppTheme.bgPrimary,
@@ -132,27 +232,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Inline title row
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Profile',
-                        style:
-                            Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                  fontFamily: 'Fraunces',
-                                  fontWeight: FontWeight.w700,
-                                ),
-                      ),
-                      const Row(
-                        children: [
-                          Icon(Icons.notifications_outlined,
-                              color: AppTheme.textMuted, size: 22),
-                          SizedBox(width: 12),
-                          Icon(Icons.bolt, color: AppTheme.warn, size: 22),
-                        ],
-                      ),
-                    ],
+                  Text(
+                    'Profile',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                   ),
 
                   const SizedBox(height: AppSpacing.lg),
@@ -218,16 +302,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                       vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppTheme.accent
+                                      color: (currentBudget != null
+                                              ? AppTheme.accent
+                                              : AppTheme.warn)
                                           .withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(4),
                                     ),
-                                    child: const Text(
-                                      '✓ Active Budget',
+                                    child: Text(
+                                      currentBudget != null
+                                          ? '✓ Active Budget'
+                                          : 'No Active Budget',
                                       style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w600,
-                                        color: AppTheme.accent,
+                                        color: currentBudget != null
+                                            ? AppTheme.accent
+                                            : AppTheme.warn,
                                       ),
                                     ),
                                   ),
@@ -235,6 +325,55 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ),
                             ),
                           ],
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  _buildSectionHeader(context, 'Appearance'),
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.surface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppTheme.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Theme',
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                        const SizedBox(height: 8),
+                        SegmentedButton<ThemeMode>(
+                          segments: const [
+                            ButtonSegment<ThemeMode>(
+                              value: ThemeMode.system,
+                              label: Text('System'),
+                              icon: Icon(Icons.phone_android, size: 16),
+                            ),
+                            ButtonSegment<ThemeMode>(
+                              value: ThemeMode.light,
+                              label: Text('Light'),
+                              icon: Icon(Icons.light_mode_outlined, size: 16),
+                            ),
+                            ButtonSegment<ThemeMode>(
+                              value: ThemeMode.dark,
+                              label: Text('Dark'),
+                              icon: Icon(Icons.dark_mode_outlined, size: 16),
+                            ),
+                          ],
+                          selected: {themeMode},
+                          onSelectionChanged: (selection) {
+                            ref
+                                .read(themeModeProvider.notifier)
+                                .setThemeMode(selection.first);
+                          },
                         ),
                       ],
                     ),
@@ -280,19 +419,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   _buildSectionHeader(context, 'Budget'),
                   const SizedBox(height: 12),
                   _buildNavTile(
-                    leading: '⚙️',
+                    icon: Icons.tune,
                     title: 'Edit Budget Setup',
                     subtitle: 'Adjust money, duration, costs',
                     onTap: () => context.push('/budget-settings'),
                   ),
                   _buildNavTile(
-                    leading: '🛡️',
+                    icon: Icons.calendar_month_outlined,
+                    title: 'Semester Length',
+                    subtitle: '$semesterWeeks weeks (default for new budgets)',
+                    onTap: () => _showSemesterLengthDialog(semesterWeeks),
+                  ),
+                  _buildNavTile(
+                    icon: Icons.shield_outlined,
                     title: 'Protection Floors',
                     subtitle: 'Manage emergency & savings floors',
                     onTap: () => context.push('/protection-floors'),
                   ),
                   _buildNavTile(
-                    leading: '💰',
+                    icon: Icons.savings_outlined,
                     title: 'Add Future Income',
                     subtitle: 'Plan for additional money next semester',
                     onTap: () => context.push('/future-income'),
@@ -302,19 +447,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   // System Section
                   _buildSectionHeader(context, 'System'),
                   const SizedBox(height: 12),
+                  if (currentUser.isAdmin)
+                    _buildNavTile(
+                      icon: Icons.admin_panel_settings_outlined,
+                      title: 'Admin Panel',
+                      subtitle: 'View system stats and users',
+                      onTap: () => context.push('/admin'),
+                    ),
                   _buildNavTile(
-                    leading: '🔧',
-                    title: 'Admin Panel',
-                    subtitle: 'View system stats and users',
-                    onTap: () => context.push('/admin'),
-                  ),
-                  _buildNavTile(
-                    leading: '🔔',
+                    icon: Icons.notifications_active_outlined,
                     title: 'Test Notifications',
                     subtitle: 'Send a test budget alert',
                     onTap: () async {
                       await NotificationService.instance.showBudgetWarning(
-                        title: '⚠️ Test Alert',
+                        title: 'Test Alert',
                         message: 'This is a test notification!',
                       );
                       if (context.mounted) {
@@ -331,7 +477,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   _buildSectionHeader(context, 'Account'),
                   const SizedBox(height: 12),
                   _buildNavTile(
-                    leading: '🔑',
+                    icon: Icons.password_outlined,
                     title: 'Change Password',
                     subtitle: 'Update your account password',
                     onTap: () {
@@ -344,65 +490,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     },
                   ),
                   _buildNavTile(
-                    leading: '📤',
+                    icon: Icons.ios_share_outlined,
                     title: 'Export Data',
                     subtitle: 'Download your budget & expenses',
                     onTap: _exportData,
                   ),
-                  GestureDetector(
-                    onTap: () {
-                      _showLogoutDialog(context);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 14,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.surface,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppTheme.border),
-                      ),
-                      child: Row(
-                        children: [
-                          Text(
-                            '🚪',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Log Out',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelSmall
-                                      ?.copyWith(color: AppTheme.danger),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Sign out from this device',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodySmall
-                                      ?.copyWith(
-                                        color: AppTheme.textMuted,
-                                        fontSize: 11,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Icon(
-                            Icons.chevron_right,
-                            color: AppTheme.danger,
-                            size: 20,
-                          ),
-                        ],
-                      ),
-                    ),
+                  _buildNavTile(
+                    icon: Icons.logout_rounded,
+                    iconColor: AppTheme.danger,
+                    title: 'Log Out',
+                    titleColor: AppTheme.danger,
+                    subtitle: 'Sign out from this device',
+                    trailingColor: AppTheme.danger,
+                    onTap: () => _showLogoutDialog(context),
                   ),
 
                   const SizedBox(height: 24),
@@ -504,53 +604,59 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Widget _buildNavTile({
-    required String leading,
+    required IconData icon,
     required String title,
     required String subtitle,
     required VoidCallback onTap,
+    Color iconColor = AppTheme.textMuted,
+    Color titleColor = AppTheme.textPrimary,
+    Color trailingColor = AppTheme.textMuted,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppTheme.surface,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppTheme.border),
-        ),
-        child: Row(
-          children: [
-            Text(
-              leading,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.labelSmall,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.textMuted,
-                          fontSize: 11,
-                        ),
-                  ),
-                ],
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppTheme.border),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: iconColor, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: titleColor,
+                          ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppTheme.textMuted,
+                            fontSize: 11,
+                          ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const Icon(
-              Icons.chevron_right,
-              color: AppTheme.textMuted,
-              size: 20,
-            ),
-          ],
+              Icon(
+                Icons.chevron_right,
+                color: trailingColor,
+                size: 20,
+              ),
+            ],
+          ),
         ),
       ),
     );

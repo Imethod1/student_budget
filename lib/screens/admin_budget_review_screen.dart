@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../config/theme.dart';
 import '../providers/providers.dart';
+import '../widgets/common_widgets.dart';
+import '../models/models.dart';
 
 class AdminBudgetReviewScreen extends ConsumerStatefulWidget {
   const AdminBudgetReviewScreen({Key? key}) : super(key: key);
@@ -35,6 +37,12 @@ class _AdminBudgetReviewScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const AlertBanner(
+                    message:
+                        'Showing your own budget. User-scoped review requires a backend endpoint.',
+                    type: AlertType.info,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
                   // Budget Overview Card
                   Container(
                     width: double.infinity,
@@ -60,8 +68,11 @@ class _AdminBudgetReviewScreenState
                           'Period',
                           '${budget.startDate.toLocal().toString().split(' ')[0]} → ${budget.endDate.toLocal().toString().split(' ')[0]}',
                         ),
-                        _buildInfoRow('Status',
-                            budget.isFeasible ? '✅ Feasible' : '⚠️ Infeasible'),
+                        _buildInfoRow(
+                            'Status',
+                            budget.isFeasible
+                                ? 'Feasible'
+                                : 'Needs adjustment'),
                       ],
                     ),
                   ),

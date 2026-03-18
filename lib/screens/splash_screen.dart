@@ -91,9 +91,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                           ],
                         ),
                         child: const Center(
-                          child: Text(
-                            '💰',
-                            style: TextStyle(fontSize: 30),
+                          child: Icon(
+                            Icons.account_balance_wallet_outlined,
+                            size: 30,
+                            color: AppTheme.bgPrimary,
                           ),
                         ),
                       ),
@@ -129,7 +130,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         children: [
                           Expanded(
                             child: _buildFeatureChip(
-                              icon: '📊',
+                              icon: Icons.bar_chart_outlined,
                               label: 'Auto\nWeekly Limit',
                               context: context,
                             ),
@@ -137,7 +138,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                           const SizedBox(width: 8),
                           Expanded(
                             child: _buildFeatureChip(
-                              icon: '⚡',
+                              icon: Icons.flash_on_outlined,
                               label: '5-sec\nEntry',
                               context: context,
                             ),
@@ -145,7 +146,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                           const SizedBox(width: 8),
                           Expanded(
                             child: _buildFeatureChip(
-                              icon: '🛡️',
+                              icon: Icons.shield_outlined,
                               label: 'Protected\nSavings',
                               context: context,
                             ),
@@ -206,7 +207,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 
   Widget _buildFeatureChip({
-    required String icon,
+    required IconData icon,
     required String label,
     required BuildContext context,
   }) {
@@ -219,7 +220,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       ),
       child: Column(
         children: [
-          Text(icon, style: const TextStyle(fontSize: 18)),
+          Icon(icon, size: 18, color: AppTheme.accent2),
           const SizedBox(height: 4),
           Text(
             label,

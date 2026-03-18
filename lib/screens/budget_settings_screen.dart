@@ -52,7 +52,9 @@ class _BudgetSettingsScreenState extends ConsumerState<BudgetSettingsScreen> {
   }
 
   double _parseTotalMoney() {
-    return double.tryParse(_totalMoneyController.text.trim()) ?? 0;
+    return double.tryParse(
+            _totalMoneyController.text.trim().replaceAll(',', '')) ??
+        0;
   }
 
   int _parseDurationWeeks() {

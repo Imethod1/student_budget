@@ -70,4 +70,34 @@ class AuthService {
       await _client.clearToken();
     }
   }
+
+  /// Request a password reset email/token.
+  /// In development, backend may return a resetToken for local testing.
+  Future<({String message, String? resetToken})> forgotPassword({
+    required String email,
+  }) async {
+    final response = await _client.dio.post('/auth/forgot-password', data: {
+      'email': email,
+    });
+    final data = response.data as Map<String, dynamic>;
+    return (
+      message: (data['message'] as String?) ??
+          'If an account with that email exists, a reset link has been sent.',
+      resetToken: data['resetToken'] as String?,
+    );
+  }
+
+  /// Reset password using reset token.
+  Future<String> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    final response = await _client.dio.post('/auth/reset-password', data: {
+      'token': token,
+      'newPassword': newPassword,
+    });
+    final data = response.data as Map<String, dynamic>;
+    return (data['message'] as String?) ??
+        'Password reset successfully. You can now log in.';
+  }
 }

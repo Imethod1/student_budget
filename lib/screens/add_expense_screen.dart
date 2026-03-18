@@ -37,19 +37,6 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     super.dispose();
   }
 
-  void _onNumpadInput(String value) {
-    if (value == '⌫') {
-      if (_amountController.text.isNotEmpty) {
-        _amountController.text = _amountController.text
-            .substring(0, _amountController.text.length - 1);
-      }
-    } else if (value == '000') {
-      _amountController.text += '000';
-    } else {
-      _amountController.text += value;
-    }
-  }
-
   void _submitExpense() async {
     if (_amountController.text.isEmpty || _selectedCategory == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -61,7 +48,8 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       return;
     }
 
-    final amount = double.tryParse(_amountController.text);
+    final amount =
+        double.tryParse(_amountController.text.replaceAll(',', '').trim());
     if (amount == null || amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -82,6 +70,15 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
         ),
       );
       return;
+    }
+
+    final spendableRemaining = ref.read(totalRemainingProvider);
+    if (amount > spendableRemaining) {
+      final proceed = await _confirmOverspend(
+        amount: amount,
+        spendableRemaining: spendableRemaining,
+      );
+      if (!proceed) return;
     }
 
     setState(() => _isSubmitting = true);
@@ -142,6 +139,39 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     }
   }
 
+  Future<bool> _confirmOverspend({
+    required double amount,
+    required double spendableRemaining,
+  }) async {
+    final overBy = (amount - spendableRemaining).clamp(0, double.infinity);
+
+    final shouldProceed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTheme.surface,
+        title: const Text('Spendable Limit Warning'),
+        content: Text(
+          spendableRemaining <= 0
+              ? 'You have no spendable balance left. Logging this expense will increase overspending by ${amount.toStringAsFixed(0)} TZS.\n\nProtected funds (savings and emergency) are not automatically used.'
+              : 'This expense exceeds your spendable remaining by ${overBy.toStringAsFixed(0)} TZS.\n\nProtected funds (savings and emergency) are not automatically used.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.danger),
+            child: const Text('Log Anyway'),
+          ),
+        ],
+      ),
+    );
+
+    return shouldProceed ?? false;
+  }
+
   String _getFormattedDate() {
     final now = DateTime.now();
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -181,7 +211,6 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                         'Add Expense',
                         style:
                             Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                  fontFamily: 'Fraunces',
                                   fontWeight: FontWeight.w700,
                                 ),
                       ),
@@ -216,7 +245,12 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                       children: [
                         TextField(
                           controller: _amountController,
-                          enabled: false,
+                          autofocus: true,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly
+                          ],
+                          onChanged: (_) => setState(() {}),
                           textAlign: TextAlign.center,
                           style: Theme.of(context)
                               .textTheme
@@ -302,18 +336,6 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
 
                   const SizedBox(height: AppSpacing.xxl),
 
-                  // Numeric Keypad
-                  Container(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    decoration: BoxDecoration(
-                      color: AppTheme.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                    ),
-                    child: NumericKeypad(onInput: _onNumpadInput),
-                  ),
-
-                  const SizedBox(height: AppSpacing.lg),
-
                   // Quick tip
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.md),
@@ -323,14 +345,15 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                     ),
                     child: Row(
                       children: [
-                        Text(
-                          '⚡',
-                          style: Theme.of(context).textTheme.titleMedium,
+                        const Icon(
+                          Icons.info_outline,
+                          size: 16,
+                          color: AppTheme.accent,
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: Text(
-                            'Pro tip: Amount + category (≤5 sec). Note is optional.',
+                            'Tip: Enter amount and category first. Note is optional.',
                             style:
                                 Theme.of(context).textTheme.bodySmall?.copyWith(
                                       color: AppTheme.accent,

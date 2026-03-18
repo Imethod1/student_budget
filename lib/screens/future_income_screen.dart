@@ -15,7 +15,7 @@ class FutureIncomeScreen extends ConsumerStatefulWidget {
 
 class _FutureIncomeScreenState extends ConsumerState<FutureIncomeScreen> {
   late TextEditingController _amountController;
-  late TextEditingController _weekController;
+  int? _selectedWeek;
 
   bool _initialized = false;
   bool _hasFutureIncome = false;
@@ -32,13 +32,11 @@ class _FutureIncomeScreenState extends ConsumerState<FutureIncomeScreen> {
   void initState() {
     super.initState();
     _amountController = TextEditingController();
-    _weekController = TextEditingController();
   }
 
   @override
   void dispose() {
     _amountController.dispose();
-    _weekController.dispose();
     super.dispose();
   }
 
@@ -53,8 +51,10 @@ class _FutureIncomeScreenState extends ConsumerState<FutureIncomeScreen> {
     _hasFutureIncome = amount != null && amount > 0;
     if (_hasFutureIncome) {
       _amountController.text = amount!.toStringAsFixed(0);
-      _weekController.text = (week ?? 1).toString();
+      _selectedWeek = week ?? 1;
       _certainty = budget.futureIncomeCertainty ?? 'somewhat';
+    } else {
+      _selectedWeek = 1;
     }
 
     _initialized = true;
@@ -69,8 +69,9 @@ class _FutureIncomeScreenState extends ConsumerState<FutureIncomeScreen> {
     String? certainty;
 
     if (_hasFutureIncome) {
-      amount = double.tryParse(_amountController.text.trim());
-      week = int.tryParse(_weekController.text.trim());
+      amount =
+          double.tryParse(_amountController.text.replaceAll(',', '').trim());
+      week = _selectedWeek;
       certainty = _certainty;
 
       if (amount == null || amount <= 0) {
@@ -178,11 +179,27 @@ class _FutureIncomeScreenState extends ConsumerState<FutureIncomeScreen> {
                   keyboardType: TextInputType.number,
                 ),
                 const SizedBox(height: AppSpacing.md),
-                _buildField(
-                  context: context,
-                  label: 'Expected Week (1-${budget.durationWeeks})',
-                  controller: _weekController,
-                  keyboardType: TextInputType.number,
+                Text(
+                  'Expected Week',
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                DropdownButtonFormField<int>(
+                  initialValue: _selectedWeek,
+                  items: List.generate(
+                    budget.durationWeeks,
+                    (index) {
+                      final week = index + 1;
+                      return DropdownMenuItem<int>(
+                        value: week,
+                        child: Text('Week $week'),
+                      );
+                    },
+                  ),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() => _selectedWeek = value);
+                  },
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text('Certainty',

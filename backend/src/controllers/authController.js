@@ -1,12 +1,15 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../config/database');
+const { sendPasswordResetEmail } = require('../utils/mailer');
 
 const SALT_ROUNDS = 12;
 
+const STUDENT_ROLE = 'student';
+
 const generateToken = (user) => {
   return jwt.sign(
-    { id: user.id, email: user.email, role: user.role || 'student' },
+    { id: user.id, email: user.email, role: user.role || STUDENT_ROLE },
     process.env.JWT_SECRET,
     { expiresIn: process.env.JWT_EXPIRY || '7d' }
   );
@@ -39,7 +42,7 @@ const register = async (req, res, next) => {
     const result = await db.query(
       `INSERT INTO users (name, email, password_hash)
        VALUES ($1, $2, $3)
-       RETURNING id, name, email, status, created_at`,
+       RETURNING id, name, email, status, created_at, '${STUDENT_ROLE}' AS role`,
       [name.trim(), email.toLowerCase().trim(), passwordHash]
     );
 
@@ -50,7 +53,14 @@ const register = async (req, res, next) => {
       success: true,
       message: 'Account created successfully',
       token,
-      user: { id: user.id, name: user.name, email: user.email, status: user.status }
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        status: user.status,
+        role: user.role || STUDENT_ROLE,
+        is_admin: false
+      }
     });
   } catch (err) {
     next(err);
@@ -68,7 +78,8 @@ const login = async (req, res, next) => {
 
     // Find user by email
     const result = await db.query(
-      'SELECT id, name, email, password_hash, status FROM users WHERE email = $1',
+      `SELECT id, name, email, password_hash, status, '${STUDENT_ROLE}' AS role
+       FROM users WHERE email = $1`,
       [email.toLowerCase().trim()]
     );
 
@@ -100,7 +111,14 @@ const login = async (req, res, next) => {
       success: true,
       message: 'Login successful',
       token,
-      user: { id: user.id, name: user.name, email: user.email, status: user.status }
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        status: user.status,
+        role: user.role || STUDENT_ROLE,
+        is_admin: false
+      }
     });
   } catch (err) {
     next(err);
@@ -132,7 +150,17 @@ const forgotPassword = async (req, res, next) => {
       { expiresIn: '15m' }
     );
 
-    // TODO: Send email with resetToken in production
+    if (process.env.NODE_ENV === 'production') {
+      try {
+        await sendPasswordResetEmail({
+          toEmail: user.email,
+          resetToken,
+        });
+      } catch (mailError) {
+        console.error('Password reset email send failed:', mailError);
+      }
+    }
+
     // For development, return it directly
     res.json({
       success: true,
@@ -184,7 +212,11 @@ const resetPassword = async (req, res, next) => {
 const refreshToken = async (req, res, next) => {
   try {
     const user = req.user;
-    const result = await db.query('SELECT id, name, email, status FROM users WHERE id = $1', [user.id]);
+    const result = await db.query(
+      `SELECT id, name, email, status, '${STUDENT_ROLE}' AS role
+       FROM users WHERE id = $1`,
+      [user.id]
+    );
 
     if (result.rows.length === 0 || result.rows[0].status !== 'active') {
       return res.status(401).json({ success: false, message: 'User not found or inactive' });
@@ -210,7 +242,9 @@ const logout = async (req, res, next) => {
 const getCurrentUser = async (req, res, next) => {
   try {
     const result = await db.query(
-      'SELECT id, name, email, phone_number, status, created_at, last_login FROM users WHERE id = $1',
+      `SELECT id, name, email, phone_number, status, created_at, last_login,
+              '${STUDENT_ROLE}' AS role, false AS is_admin
+       FROM users WHERE id = $1`,
       [req.user.id]
     );
 

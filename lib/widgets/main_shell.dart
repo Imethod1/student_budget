@@ -8,11 +8,31 @@ class MainShell extends StatelessWidget {
   const MainShell({Key? key, required this.navigationShell}) : super(key: key);
 
   static const _navItems = [
-    _NavItem(label: 'Home', icon: '🏠', route: '/dashboard'),
-    _NavItem(label: 'Add', icon: '➕', route: '/add-expense'),
-    _NavItem(label: 'History', icon: '📋', route: '/history'),
-    _NavItem(label: 'Reports', icon: '📊', route: '/reports'),
-    _NavItem(label: 'Profile', icon: '👤', route: '/profile'),
+    _NavItem(
+      label: 'Home',
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home,
+    ),
+    _NavItem(
+      label: 'Add',
+      icon: Icons.add_circle_outline,
+      activeIcon: Icons.add_circle,
+    ),
+    _NavItem(
+      label: 'History',
+      icon: Icons.history,
+      activeIcon: Icons.history,
+    ),
+    _NavItem(
+      label: 'Reports',
+      icon: Icons.bar_chart_outlined,
+      activeIcon: Icons.bar_chart,
+    ),
+    _NavItem(
+      label: 'Profile',
+      icon: Icons.person_outline,
+      activeIcon: Icons.person,
+    ),
   ];
 
   @override
@@ -35,10 +55,10 @@ class MainShell extends StatelessWidget {
 
 class _NavItem {
   final String label;
-  final String icon;
-  final String route;
+  final IconData icon;
+  final IconData activeIcon;
   const _NavItem(
-      {required this.label, required this.icon, required this.route});
+      {required this.label, required this.icon, required this.activeIcon});
 }
 
 class _BottomNavBar extends StatelessWidget {
@@ -54,57 +74,26 @@ class _BottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 68,
+    return DecoratedBox(
       decoration: const BoxDecoration(
-        color: AppTheme.surface,
-        border: Border(top: BorderSide(color: AppTheme.border)),
+        border: Border(
+          top: BorderSide(color: AppTheme.border),
+        ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: List.generate(items.length, (index) {
-          final item = items[index];
-          final isActive = currentIndex == index;
-
-          return Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onTap(index),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isActive)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppTheme.accent.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                        child: Text(item.icon,
-                            style: const TextStyle(fontSize: 16)),
-                      )
-                    else
-                      Text(item.icon, style: const TextStyle(fontSize: 18)),
-                    const SizedBox(height: 3),
-                    Text(
-                      item.label,
-                      style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w600,
-                        color: isActive ? AppTheme.accent : AppTheme.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
+      child: NavigationBar(
+        selectedIndex: currentIndex,
+        onDestinationSelected: onTap,
+        height: 68,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        destinations: items
+            .map(
+              (item) => NavigationDestination(
+                icon: Icon(item.icon),
+                selectedIcon: Icon(item.activeIcon),
+                label: item.label,
               ),
-            ),
-          );
-        }),
+            )
+            .toList(),
       ),
     );
   }

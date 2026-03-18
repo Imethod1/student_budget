@@ -105,19 +105,17 @@ class _BudgetSetupStep3ScreenState
                           style: Theme.of(context).textTheme.labelSmall),
                       const SizedBox(height: 8),
                       Text(
-                        'Estimate your weekly\nliving costs ðŸ½ï¸',
+                        'Estimate your weekly\nliving costs',
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       const SizedBox(height: 20),
-
-                      // â”€â”€ Daily Meals â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                       const _SectionLabel(label: 'Daily Meals'),
                       const SizedBox(height: 10),
                       Row(
                         children: [
                           Expanded(
                             child: _MealBox(
-                              icon: 'ðŸŒ…',
+                              icon: Icons.free_breakfast_outlined,
                               name: 'Breakfast',
                               controller: _breakfastController,
                               onChanged: (_) => setState(() {}),
@@ -126,7 +124,7 @@ class _BudgetSetupStep3ScreenState
                           const SizedBox(width: 8),
                           Expanded(
                             child: _MealBox(
-                              icon: 'â˜€ï¸',
+                              icon: Icons.lunch_dining_outlined,
                               name: 'Lunch',
                               controller: _lunchController,
                               isActive: true,
@@ -136,7 +134,7 @@ class _BudgetSetupStep3ScreenState
                           const SizedBox(width: 8),
                           Expanded(
                             child: _MealBox(
-                              icon: 'ðŸŒ™',
+                              icon: Icons.dinner_dining_outlined,
                               name: 'Dinner',
                               controller: _dinnerController,
                               onChanged: (_) => setState(() {}),
@@ -144,10 +142,7 @@ class _BudgetSetupStep3ScreenState
                           ),
                         ],
                       ),
-
                       const SizedBox(height: 20),
-
-                      // â”€â”€ Transport â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                       const _SectionLabel(label: 'Transport'),
                       const SizedBox(height: 10),
                       Container(
@@ -212,39 +207,32 @@ class _BudgetSetupStep3ScreenState
                                       .bodySmall
                                       ?.copyWith(color: AppTheme.textMuted),
                                 ),
-                                Row(
+                                Wrap(
+                                  spacing: 6,
                                   children: [3, 4, 5].map((days) {
                                     final sel = _campusDaysPerWeek == days;
-                                    return GestureDetector(
-                                      onTap: () => setState(
-                                          () => _campusDaysPerWeek = days),
-                                      child: Container(
-                                        margin: const EdgeInsets.only(left: 6),
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 9, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: sel
-                                              ? AppTheme.accent
-                                                  .withValues(alpha: 0.15)
-                                              : Colors.transparent,
-                                          border: Border.all(
-                                            color: sel
-                                                ? AppTheme.accent
-                                                : AppTheme.border,
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                              AppRadius.sm),
-                                        ),
-                                        child: Text(
-                                          '$days',
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w700,
-                                            color: sel
-                                                ? AppTheme.accent
-                                                : AppTheme.textMuted,
-                                          ),
-                                        ),
+                                    return ChoiceChip(
+                                      label: Text('$days'),
+                                      selected: sel,
+                                      onSelected: (_) {
+                                        setState(
+                                            () => _campusDaysPerWeek = days);
+                                      },
+                                      showCheckmark: false,
+                                      selectedColor: AppTheme.accent
+                                          .withValues(alpha: 0.15),
+                                      backgroundColor: AppTheme.surface2,
+                                      side: BorderSide(
+                                        color: sel
+                                            ? AppTheme.accent
+                                            : AppTheme.border,
+                                      ),
+                                      labelStyle: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: sel
+                                            ? AppTheme.accent
+                                            : AppTheme.textMuted,
                                       ),
                                     );
                                   }).toList(),
@@ -254,10 +242,7 @@ class _BudgetSetupStep3ScreenState
                           ],
                         ),
                       ),
-
                       const SizedBox(height: 20),
-
-                      // â”€â”€ Academic Weekly â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                       const _SectionLabel(label: 'Academic Weekly'),
                       const SizedBox(height: 10),
                       Container(
@@ -300,10 +285,7 @@ class _BudgetSetupStep3ScreenState
                           ],
                         ),
                       ),
-
                       const SizedBox(height: 16),
-
-                      // â”€â”€ Minimums hint â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                       GestureDetector(
                         onTap: () =>
                             setState(() => _showMinimums = !_showMinimums),
@@ -321,7 +303,7 @@ class _BudgetSetupStep3ScreenState
                               Row(
                                 children: [
                                   const Text(
-                                    'ðŸ’¡ Set your MINIMUMS too',
+                                    'Set your minimums too',
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
@@ -351,7 +333,7 @@ class _BudgetSetupStep3ScreenState
                               if (!_showMinimums) ...[
                                 const SizedBox(height: 6),
                                 const Text(
-                                  '+ Set minimums →',
+                                  'Set minimums',
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
@@ -363,29 +345,27 @@ class _BudgetSetupStep3ScreenState
                           ),
                         ),
                       ),
-
                       if (_showMinimums) ...[
                         const SizedBox(height: 12),
                         Row(
                           children: [
                             Expanded(
                                 child: _MinimumField(
-                                    label: 'ðŸŒ… Breakfast min',
+                                    label: 'Breakfast min',
                                     controller: _breakfastMinController)),
                             const SizedBox(width: 8),
                             Expanded(
                                 child: _MinimumField(
-                                    label: 'â˜€ï¸ Lunch min',
+                                    label: 'Lunch min',
                                     controller: _lunchMinController)),
                             const SizedBox(width: 8),
                             Expanded(
                                 child: _MinimumField(
-                                    label: 'ðŸŒ™ Dinner min',
+                                    label: 'Dinner min',
                                     controller: _dinnerMinController)),
                           ],
                         ),
                       ],
-
                       const SizedBox(height: 20),
                     ],
                   ),
@@ -395,7 +375,7 @@ class _BudgetSetupStep3ScreenState
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _saveAndProceed,
-                  child: const Text('Check Feasibility â†’'),
+                  child: const Text('Check Feasibility'),
                 ),
               ),
             ],
@@ -406,7 +386,6 @@ class _BudgetSetupStep3ScreenState
   }
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _SectionLabel extends StatelessWidget {
   final String label;
   const _SectionLabel({required this.label});
@@ -424,7 +403,7 @@ class _SectionLabel extends StatelessWidget {
 }
 
 class _MealBox extends StatelessWidget {
-  final String icon;
+  final IconData icon;
   final String name;
   final TextEditingController controller;
   final bool isActive;
@@ -452,7 +431,7 @@ class _MealBox extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(icon, style: const TextStyle(fontSize: 18)),
+          Icon(icon, size: 18, color: AppTheme.textMuted),
           const SizedBox(height: 4),
           Text(
             name,

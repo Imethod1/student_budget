@@ -7,10 +7,15 @@ jest.mock('bcryptjs', () => ({
   compare: jest.fn(),
 }));
 
+jest.mock('../utils/mailer', () => ({
+  sendPasswordResetEmail: jest.fn(),
+}));
+
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const db = require('../config/database');
 const authController = require('./authController');
+const { sendPasswordResetEmail } = require('../utils/mailer');
 
 function createRes() {
   return {
@@ -113,12 +118,14 @@ describe('authController', () => {
         success: true,
         message: 'Account created successfully',
         token: expect.any(String),
-        user: {
+        user: expect.objectContaining({
           id: 7,
           name: 'Ada',
           email: 'ada@example.com',
           status: 'active',
-        },
+          role: 'student',
+          is_admin: false,
+        }),
       })
     );
     expect(next).not.toHaveBeenCalled();
@@ -185,6 +192,36 @@ describe('authController', () => {
         purpose: 'password_reset',
       })
     );
+    expect(sendPasswordResetEmail).not.toHaveBeenCalled();
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test('forgotPassword sends reset email in production and omits resetToken', async () => {
+    process.env.NODE_ENV = 'production';
+    sendPasswordResetEmail.mockResolvedValue(true);
+    db.query.mockResolvedValueOnce({
+      rows: [{ id: 7, email: 'ada@example.com' }],
+    });
+
+    const req = {
+      body: {
+        email: 'ada@example.com',
+      },
+    };
+    const res = createRes();
+    const next = jest.fn();
+
+    await authController.forgotPassword(req, res, next);
+
+    expect(sendPasswordResetEmail).toHaveBeenCalledWith({
+      toEmail: 'ada@example.com',
+      resetToken: expect.any(String),
+    });
+
+    const payload = res.json.mock.calls[0][0];
+    expect(payload.success).toBe(true);
+    expect(payload.message).toContain('If an account with that email exists');
+    expect(payload.resetToken).toBeUndefined();
     expect(next).not.toHaveBeenCalled();
   });
 

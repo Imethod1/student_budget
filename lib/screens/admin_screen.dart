@@ -31,9 +31,17 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     });
 
     try {
-      final stats = await AdminService.instance.getSystemStats();
-      final users = await AdminService.instance.getAllUsers();
-      final summary = await AdminService.instance.getGlobalExpenseSummary();
+      final results = await Future.wait<dynamic>([
+        AdminService.instance.getSystemStats(),
+        AdminService.instance.getAllUsers(),
+        AdminService.instance.getGlobalExpenseSummary(),
+      ]);
+
+      final stats = results[0] as Map<String, dynamic>;
+      final users = results[1] as List<Map<String, dynamic>>;
+      final summary = results[2] as Map<String, dynamic>;
+
+      if (!mounted) return;
 
       setState(() {
         _stats = stats;
@@ -42,6 +50,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.toString();
         _isLoading = false;
@@ -247,17 +256,17 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
           child: Column(
             children: [
               _buildInsightRow(
-                '📊 Avg Daily Spending',
+                'Avg Daily Spending',
                 '${avgDaily.toStringAsFixed(0)} TZS',
               ),
               const Divider(height: 24, color: AppTheme.border),
               _buildInsightRow(
-                '📈 Avg Weekly Spending',
+                'Avg Weekly Spending',
                 '${avgWeekly.toStringAsFixed(0)} TZS',
               ),
               const Divider(height: 24, color: AppTheme.border),
               _buildInsightRow(
-                '🔥 Most Popular Category',
+                'Most Popular Category',
                 topCategory,
               ),
             ],
@@ -326,10 +335,12 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
   }
 
   Widget _buildUserCard(Map<String, dynamic> user) {
-    final name = user['name'] ?? 'Unknown';
+    final name = (user['name'] ?? 'Unknown').toString();
     final email = user['email'] ?? '';
     final expenseCount = user['expenseCount'] ?? 0;
     final totalSpent = (user['totalSpent'] ?? 0).toDouble();
+    final avatarLabel =
+        name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -343,7 +354,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
           CircleAvatar(
             backgroundColor: AppTheme.accent.withValues(alpha: 0.2),
             child: Text(
-              name[0].toUpperCase(),
+              avatarLabel,
               style: const TextStyle(
                 color: AppTheme.accent,
                 fontWeight: FontWeight.w700,
@@ -439,29 +450,33 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     required String label,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppTheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppTheme.border),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: AppTheme.accent, size: 24),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                  ),
-            ),
-          ],
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppTheme.border),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: AppTheme.accent, size: 24),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                    ),
+              ),
+            ],
+          ),
         ),
       ),
     );

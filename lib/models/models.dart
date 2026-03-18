@@ -5,6 +5,8 @@ class User extends Equatable {
   final String id;
   final String fullName;
   final String email;
+  final String role;
+  final bool isAdmin;
   final DateTime registeredAt;
   final DateTime? lastLogin;
   final bool isActive;
@@ -13,6 +15,8 @@ class User extends Equatable {
     required this.id,
     required this.fullName,
     required this.email,
+    this.role = 'student',
+    this.isAdmin = false,
     required this.registeredAt,
     this.lastLogin,
     this.isActive = true,
@@ -20,25 +24,38 @@ class User extends Equatable {
 
   @override
   List<Object?> get props =>
-      [id, fullName, email, registeredAt, lastLogin, isActive];
+      [id, fullName, email, role, isAdmin, registeredAt, lastLogin, isActive];
 
-  factory User.fromJson(Map<String, dynamic> json) => User(
-        id: json['id'].toString(),
-        fullName: (json['name'] ?? json['full_name'] ?? '') as String,
-        email: json['email'] as String,
-        registeredAt: json['created_at'] != null
-            ? DateTime.parse(json['created_at'] as String)
-            : DateTime.now(),
-        lastLogin: json['last_login'] != null
-            ? DateTime.parse(json['last_login'] as String)
-            : null,
-        isActive: (json['status'] == 'active') || (json['is_active'] == true),
-      );
+  factory User.fromJson(Map<String, dynamic> json) {
+    final parsedRole =
+        (json['role'] ?? json['user_role'] ?? 'student').toString();
+    final parsedIsAdmin = (json['is_admin'] == true) ||
+        (json['isAdmin'] == true) ||
+        parsedRole == 'super_admin' ||
+        parsedRole == 'support_admin';
+
+    return User(
+      id: json['id'].toString(),
+      fullName: (json['name'] ?? json['full_name'] ?? '') as String,
+      email: json['email'] as String,
+      role: parsedRole,
+      isAdmin: parsedIsAdmin,
+      registeredAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'] as String)
+          : DateTime.now(),
+      lastLogin: json['last_login'] != null
+          ? DateTime.parse(json['last_login'] as String)
+          : null,
+      isActive: (json['status'] == 'active') || (json['is_active'] == true),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': fullName,
         'email': email,
+        'role': role,
+        'is_admin': isAdmin,
         'created_at': registeredAt.toIso8601String(),
         'last_login': lastLogin?.toIso8601String(),
         'status': isActive ? 'active' : 'inactive',
@@ -48,6 +65,8 @@ class User extends Equatable {
     String? id,
     String? fullName,
     String? email,
+    String? role,
+    bool? isAdmin,
     DateTime? registeredAt,
     DateTime? lastLogin,
     bool? isActive,
@@ -56,6 +75,8 @@ class User extends Equatable {
       id: id ?? this.id,
       fullName: fullName ?? this.fullName,
       email: email ?? this.email,
+      role: role ?? this.role,
+      isAdmin: isAdmin ?? this.isAdmin,
       registeredAt: registeredAt ?? this.registeredAt,
       lastLogin: lastLogin ?? this.lastLogin,
       isActive: isActive ?? this.isActive,
@@ -87,6 +108,9 @@ class Budget extends Equatable {
   final String?
       feasibilityStatus; // 'feasible', 'solution_1', 'solution_2', etc.
   final Map<String, double> categoryAllocations; // Category -> TZS amount
+  final double savingsCarriedForward; // Amount carried from previous budget
+  final double emergencyCarriedForward; // Amount carried from previous budget
+  final double totalEmergencyWithdrawals; // Total withdrawn from emergency fund
 
   const Budget({
     required this.id,
@@ -110,6 +134,9 @@ class Budget extends Equatable {
     required this.isFeasible,
     this.feasibilityStatus,
     required this.categoryAllocations,
+    this.savingsCarriedForward = 0,
+    this.emergencyCarriedForward = 0,
+    this.totalEmergencyWithdrawals = 0,
   });
 
   @override
@@ -135,6 +162,9 @@ class Budget extends Equatable {
         isFeasible,
         feasibilityStatus,
         categoryAllocations,
+        savingsCarriedForward,
+        emergencyCarriedForward,
+        totalEmergencyWithdrawals,
       ];
 
   /// Build a [Budget] from a backend DB row (snake_case keys).
@@ -194,6 +224,15 @@ class Budget extends Equatable {
         'personal': toDouble(json['personal_allocation']),
         'other': toDouble(json['other_allocation']),
       },
+      savingsCarriedForward: json['savings_carried_forward'] != null
+          ? toDouble(json['savings_carried_forward'])
+          : 0,
+      emergencyCarriedForward: json['emergency_carried_forward'] != null
+          ? toDouble(json['emergency_carried_forward'])
+          : 0,
+      totalEmergencyWithdrawals: json['total_emergency_withdrawals'] != null
+          ? toDouble(json['total_emergency_withdrawals'])
+          : 0,
     );
   }
 
@@ -219,6 +258,9 @@ class Budget extends Equatable {
     bool? isFeasible,
     String? feasibilityStatus,
     Map<String, double>? categoryAllocations,
+    double? savingsCarriedForward,
+    double? emergencyCarriedForward,
+    double? totalEmergencyWithdrawals,
   }) {
     return Budget(
       id: id ?? this.id,
@@ -243,6 +285,12 @@ class Budget extends Equatable {
       isFeasible: isFeasible ?? this.isFeasible,
       feasibilityStatus: feasibilityStatus ?? this.feasibilityStatus,
       categoryAllocations: categoryAllocations ?? this.categoryAllocations,
+      savingsCarriedForward:
+          savingsCarriedForward ?? this.savingsCarriedForward,
+      emergencyCarriedForward:
+          emergencyCarriedForward ?? this.emergencyCarriedForward,
+      totalEmergencyWithdrawals:
+          totalEmergencyWithdrawals ?? this.totalEmergencyWithdrawals,
     );
   }
 }
@@ -278,6 +326,9 @@ class BudgetSetupInputs extends Equatable {
   final int? futureIncomeWeek;
   final String? futureIncomeCertainty; // 'very', 'somewhat', 'planning'
 
+  // Carry-over behavior
+  final bool includeCarryoverInTotal;
+
   const BudgetSetupInputs({
     required this.totalMoney,
     required this.durationWeeks,
@@ -299,6 +350,7 @@ class BudgetSetupInputs extends Equatable {
     this.futureIncomeAmount,
     this.futureIncomeWeek,
     this.futureIncomeCertainty,
+    this.includeCarryoverInTotal = false,
   });
 
   @override
@@ -323,6 +375,7 @@ class BudgetSetupInputs extends Equatable {
         futureIncomeAmount,
         futureIncomeWeek,
         futureIncomeCertainty,
+        includeCarryoverInTotal,
       ];
 
   BudgetSetupInputs copyWith({
@@ -346,6 +399,7 @@ class BudgetSetupInputs extends Equatable {
     double? futureIncomeAmount,
     int? futureIncomeWeek,
     String? futureIncomeCertainty,
+    bool? includeCarryoverInTotal,
   }) {
     return BudgetSetupInputs(
       totalMoney: totalMoney ?? this.totalMoney,
@@ -371,6 +425,8 @@ class BudgetSetupInputs extends Equatable {
       futureIncomeWeek: futureIncomeWeek ?? this.futureIncomeWeek,
       futureIncomeCertainty:
           futureIncomeCertainty ?? this.futureIncomeCertainty,
+      includeCarryoverInTotal:
+          includeCarryoverInTotal ?? this.includeCarryoverInTotal,
     );
   }
 }
@@ -575,4 +631,155 @@ extension SpendingStatusExt on SpendingStatus {
         return '❌';
     }
   }
+}
+
+// ============ Emergency Withdrawal ============
+enum WithdrawalReason {
+  studentExpense('Unexpected student expense'),
+  medicalEmergency('Medical emergency'),
+  transportationEmergency('Transportation emergency'),
+  other('Other');
+
+  final String label;
+  const WithdrawalReason(this.label);
+}
+
+class EmergencyWithdrawal extends Equatable {
+  final String id;
+  final String budgetId;
+  final double amount;
+  final WithdrawalReason reason;
+  final String? notes;
+  final DateTime withdrawnAt;
+  final bool isApproved;
+  final String? approvedBy;
+  final DateTime createdAt;
+
+  const EmergencyWithdrawal({
+    required this.id,
+    required this.budgetId,
+    required this.amount,
+    required this.reason,
+    this.notes,
+    required this.withdrawnAt,
+    this.isApproved = true,
+    this.approvedBy,
+    required this.createdAt,
+  });
+
+  @override
+  List<Object?> get props => [
+        id,
+        budgetId,
+        amount,
+        reason,
+        notes,
+        withdrawnAt,
+        isApproved,
+        approvedBy,
+        createdAt,
+      ];
+
+  factory EmergencyWithdrawal.fromJson(Map<String, dynamic> json) {
+    final rawReason = (json['reason'] as String? ?? '').trim();
+    final normalizedReason = rawReason.toLowerCase().replaceAll('_', '');
+    final parsedReason = WithdrawalReason.values.firstWhere(
+      (r) => r.name.toLowerCase() == normalizedReason,
+      orElse: () => WithdrawalReason.other,
+    );
+
+    return EmergencyWithdrawal(
+      id: json['id'].toString(),
+      budgetId: json['budget_id'].toString(),
+      amount: double.parse(json['amount'].toString()),
+      reason: parsedReason,
+      notes: json['notes'] as String?,
+      withdrawnAt: DateTime.parse(json['withdrawn_at'] as String),
+      isApproved: json['is_approved'] == true,
+      approvedBy: json['approved_by'] as String?,
+      createdAt: DateTime.parse(json['created_at'] as String),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'budgetId': budgetId,
+        'amount': amount,
+        'reason': reason.name,
+        'notes': notes,
+        'withdrawn_at': withdrawnAt.toIso8601String(),
+        'is_approved': isApproved,
+        'approved_by': approvedBy,
+      };
+
+  EmergencyWithdrawal copyWith({
+    String? id,
+    String? budgetId,
+    double? amount,
+    WithdrawalReason? reason,
+    String? notes,
+    DateTime? withdrawnAt,
+    bool? isApproved,
+    String? approvedBy,
+    DateTime? createdAt,
+  }) {
+    return EmergencyWithdrawal(
+      id: id ?? this.id,
+      budgetId: budgetId ?? this.budgetId,
+      amount: amount ?? this.amount,
+      reason: reason ?? this.reason,
+      notes: notes ?? this.notes,
+      withdrawnAt: withdrawnAt ?? this.withdrawnAt,
+      isApproved: isApproved ?? this.isApproved,
+      approvedBy: approvedBy ?? this.approvedBy,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+}
+
+// ============ Budget Carryover ============
+class BudgetCarryover extends Equatable {
+  final String id;
+  final String previousBudgetId;
+  final String currentBudgetId;
+  final double savingsCarried;
+  final double emergencyCarried;
+  final DateTime rolledOverAt;
+
+  const BudgetCarryover({
+    required this.id,
+    required this.previousBudgetId,
+    required this.currentBudgetId,
+    required this.savingsCarried,
+    required this.emergencyCarried,
+    required this.rolledOverAt,
+  });
+
+  @override
+  List<Object?> get props => [
+        id,
+        previousBudgetId,
+        currentBudgetId,
+        savingsCarried,
+        emergencyCarried,
+        rolledOverAt,
+      ];
+
+  factory BudgetCarryover.fromJson(Map<String, dynamic> json) {
+    return BudgetCarryover(
+      id: json['id'].toString(),
+      previousBudgetId: json['previous_budget_id'].toString(),
+      currentBudgetId: json['current_budget_id'].toString(),
+      savingsCarried: double.parse(json['savings_carried'].toString()),
+      emergencyCarried: double.parse(json['emergency_carried'].toString()),
+      rolledOverAt: DateTime.parse(json['rolled_over_at'] as String),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'previous_budget_id': previousBudgetId,
+        'current_budget_id': currentBudgetId,
+        'savings_carried': savingsCarried,
+        'emergency_carried': emergencyCarried,
+        'rolled_over_at': rolledOverAt.toIso8601String(),
+      };
 }

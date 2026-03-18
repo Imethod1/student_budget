@@ -2,6 +2,21 @@ import 'package:flutter/material.dart';
 import '../config/theme.dart';
 import '../models/models.dart';
 
+IconData _categoryIcon(ExpenseCategory category) {
+  switch (category) {
+    case ExpenseCategory.food:
+      return Icons.restaurant_outlined;
+    case ExpenseCategory.transport:
+      return Icons.directions_bus_outlined;
+    case ExpenseCategory.academic:
+      return Icons.menu_book_outlined;
+    case ExpenseCategory.personal:
+      return Icons.person_outline;
+    case ExpenseCategory.other:
+      return Icons.category_outlined;
+  }
+}
+
 /// Status Badge displaying the spending status
 class StatusBadge extends StatelessWidget {
   final SpendingStatus status;
@@ -19,6 +34,17 @@ class StatusBadge extends StatelessWidget {
     }
   }
 
+  IconData get iconData {
+    switch (status) {
+      case SpendingStatus.safe:
+        return Icons.check_circle;
+      case SpendingStatus.caution:
+        return Icons.warning_amber_rounded;
+      case SpendingStatus.danger:
+        return Icons.error_outline;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -30,10 +56,7 @@ class StatusBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            status.emoji,
-            style: const TextStyle(fontSize: 14),
-          ),
+          Icon(iconData, size: 14, color: color),
           const SizedBox(width: 6),
           Text(
             status.label,
@@ -95,14 +118,14 @@ class AlertBanner extends StatelessWidget {
     }
   }
 
-  String get icon {
+  IconData get icon {
     switch (type) {
       case AlertType.warning:
-        return '⚡';
+        return Icons.warning_amber_rounded;
       case AlertType.danger:
-        return '❗';
+        return Icons.error_outline;
       case AlertType.info:
-        return 'ℹ️';
+        return Icons.info_outline;
     }
   }
 
@@ -117,7 +140,7 @@ class AlertBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Text(icon, style: const TextStyle(fontSize: 16)),
+          Icon(icon, size: 18, color: textColor),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(
@@ -203,34 +226,42 @@ class CategoryPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onPressed,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppTheme.accent.withValues(alpha: 0.1)
-              : AppTheme.surface2,
-          border: Border.all(
-            color: isSelected ? AppTheme.accent : AppTheme.border,
-            width: isSelected ? 1.5 : 1,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? AppTheme.accent.withValues(alpha: 0.1)
+                : AppTheme.surface2,
+            border: Border.all(
+              color: isSelected ? AppTheme.accent : AppTheme.border,
+              width: isSelected ? 1.5 : 1,
+            ),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(category.emoji, style: const TextStyle(fontSize: 14)),
-            const SizedBox(width: 5),
-            Text(
-              category.label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                _categoryIcon(category),
+                size: 14,
                 color: isSelected ? AppTheme.accent : AppTheme.textMuted,
               ),
-            ),
-          ],
+              const SizedBox(width: 5),
+              Text(
+                category.label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: isSelected ? AppTheme.accent : AppTheme.textMuted,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -259,7 +290,8 @@ class CategoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: '${category.label} category: ${remaining.toStringAsFixed(0)} Tanzanian Shillings remaining of ${total.toStringAsFixed(0)}',
+      label:
+          '${category.label} category: ${remaining.toStringAsFixed(0)} Tanzanian Shillings remaining of ${total.toStringAsFixed(0)}',
       button: false,
       child: Container(
         padding: const EdgeInsets.all(10),
@@ -272,7 +304,11 @@ class CategoryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ExcludeSemantics(
-              child: Text(category.emoji, style: const TextStyle(fontSize: 18)),
+              child: Icon(
+                _categoryIcon(category),
+                size: 18,
+                color: AppTheme.textMuted,
+              ),
             ),
             const SizedBox(height: 4),
             ExcludeSemantics(
@@ -329,25 +365,34 @@ class PillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onPressed ?? () {},
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppTheme.accent.withValues(alpha: 0.15)
-              : Colors.transparent,
-          border: Border.all(
-            color: isSelected ? AppTheme.accent : AppTheme.border,
-          ),
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: isSelected ? AppTheme.accent : AppTheme.textMuted,
+    final isEnabled = onPressed != null;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: Opacity(
+          opacity: isEnabled ? 1 : 0.55,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? AppTheme.accent.withValues(alpha: 0.15)
+                  : Colors.transparent,
+              border: Border.all(
+                color: isSelected ? AppTheme.accent : AppTheme.border,
+              ),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: isSelected ? AppTheme.accent : AppTheme.textMuted,
+              ),
+            ),
           ),
         ),
       ),
@@ -384,21 +429,26 @@ class NumericKeypad extends StatelessWidget {
         final col = index % 3;
         final key = keys[row][col];
 
-        return GestureDetector(
-          onTap: () => onInput(key),
-          child: Container(
-            decoration: BoxDecoration(
-              color: AppTheme.surface2,
-              border: Border.all(color: AppTheme.border),
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            ),
-            child: Center(
-              child: Text(
-                key,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: key == '⌫' ? AppTheme.textMuted : AppTheme.textPrimary,
+        return Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            onTap: () => onInput(key),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppTheme.surface2,
+                border: Border.all(color: AppTheme.border),
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              child: Center(
+                child: Text(
+                  key,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color:
+                        key == '⌫' ? AppTheme.textMuted : AppTheme.textPrimary,
+                  ),
                 ),
               ),
             ),
@@ -433,7 +483,6 @@ class DaysRemainingBox extends StatelessWidget {
               fontSize: 22,
               fontWeight: FontWeight.w900,
               color: AppTheme.accent,
-              fontFamily: 'Fraunces',
             ),
           ),
           const SizedBox(height: 2),
@@ -455,24 +504,30 @@ class DaysRemainingBox extends StatelessWidget {
 /// Protected Funds Card
 class ProtectedFundsCard extends StatelessWidget {
   final String title;
-  final String emoji;
+  final IconData icon;
   final double amount;
   final double floor;
+  final double? totalBudget;
   final Color accentColor;
   final Color bgColor;
 
   const ProtectedFundsCard({
     Key? key,
     required this.title,
-    required this.emoji,
+    required this.icon,
     required this.amount,
     required this.floor,
+    this.totalBudget,
     required this.accentColor,
     required this.bgColor,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+    final percentage = (totalBudget != null && totalBudget! > 0)
+        ? ((amount / totalBudget!) * 100)
+        : 0.0;
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -488,12 +543,12 @@ class ProtectedFundsCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(emoji, style: const TextStyle(fontSize: 28)),
-                  Text('🔒',
-                      style: TextStyle(
-                          fontSize: 22,
-                          color:
-                              const Color(0xFF000000).withValues(alpha: 0.4))),
+                  Icon(icon, size: 28, color: accentColor),
+                  Icon(
+                    Icons.lock_outline,
+                    size: 22,
+                    color: const Color(0xFF000000).withValues(alpha: 0.4),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -514,12 +569,11 @@ class ProtectedFundsCard extends StatelessWidget {
                   fontSize: 28,
                   fontWeight: FontWeight.w900,
                   color: accentColor,
-                  fontFamily: 'Fraunces',
                 ),
               ),
               const SizedBox(height: 4),
               Text(
-                'TZS · ${((amount / (amount + 100000)) * 100).toStringAsFixed(0)}% of total budget',
+                'TZS · ${percentage.toStringAsFixed(0)}% of total budget',
                 style: const TextStyle(
                   fontSize: 11,
                   color: AppTheme.textMuted,

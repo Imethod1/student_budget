@@ -24,6 +24,8 @@ class _ExpenseHistoryScreenState extends ConsumerState<ExpenseHistoryScreen> {
     final allExpenses = ref.watch(allExpensesProvider);
     final weeklyExpenses = ref.watch(currentWeekExpensesProvider);
     final weeklyBudget = ref.watch(calculatedWeeklyBudgetProvider);
+    final weeklyRatio =
+        weeklyBudget > 0 ? (weeklyExpenses / weeklyBudget) : 0.0;
 
     // Filter expenses
     final filteredExpenses = _selectedFilter == null
@@ -31,15 +33,16 @@ class _ExpenseHistoryScreenState extends ConsumerState<ExpenseHistoryScreen> {
         : allExpenses.where((e) => e.category == _selectedFilter).toList();
 
     // Group by date
-    final groupedByDate = <String, List<Expense>>{};
+    final groupedByDate = <DateTime, List<Expense>>{};
     for (final expense in filteredExpenses) {
-      final dateStr = _formatDate(expense.date);
-      groupedByDate.putIfAbsent(dateStr, () => []).add(expense);
+      final dateKey =
+          DateTime(expense.date.year, expense.date.month, expense.date.day);
+      groupedByDate.putIfAbsent(dateKey, () => []).add(expense);
     }
 
     // Sort dates (newest first)
     final sortedDates = groupedByDate.keys.toList()
-      ..sort((a, b) => _parseDate(b).compareTo(_parseDate(a)));
+      ..sort((a, b) => b.compareTo(a));
 
     final weeklyTotal = weeklyExpenses;
 
@@ -56,7 +59,6 @@ class _ExpenseHistoryScreenState extends ConsumerState<ExpenseHistoryScreen> {
                   Text(
                     'History',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontFamily: 'Fraunces',
                           fontWeight: FontWeight.w700,
                         ),
                   ),
@@ -82,7 +84,7 @@ class _ExpenseHistoryScreenState extends ConsumerState<ExpenseHistoryScreen> {
                               style: Theme.of(context).textTheme.labelSmall,
                             ),
                             Text(
-                              '${(weeklyTotal / weeklyBudget * 100).toStringAsFixed(0)}%',
+                              '${(weeklyRatio * 100).toStringAsFixed(0)}%',
                               style: Theme.of(context)
                                   .textTheme
                                   .labelSmall
@@ -97,8 +99,7 @@ class _ExpenseHistoryScreenState extends ConsumerState<ExpenseHistoryScreen> {
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         ProgressBar(
-                          progress:
-                              (weeklyTotal / weeklyBudget).clamp(0.0, 1.0),
+                          progress: weeklyRatio,
                           color: _getStatusColor(weeklyTotal, weeklyBudget),
                           showPercentage: false,
                         ),
@@ -128,14 +129,12 @@ class _ExpenseHistoryScreenState extends ConsumerState<ExpenseHistoryScreen> {
                     child: Row(
                       children: [
                         // All filter
-                        GestureDetector(
-                          onTap: () {
+                        PillButton(
+                          label: 'All',
+                          isSelected: _selectedFilter == null,
+                          onPressed: () {
                             setState(() => _selectedFilter = null);
                           },
-                          child: PillButton(
-                            label: 'All',
-                            isSelected: _selectedFilter == null,
-                          ),
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         // Category filters
@@ -146,14 +145,12 @@ class _ExpenseHistoryScreenState extends ConsumerState<ExpenseHistoryScreen> {
                           return Padding(
                             padding:
                                 const EdgeInsets.only(right: AppSpacing.sm),
-                            child: GestureDetector(
-                              onTap: () {
+                            child: PillButton(
+                              label: category.label,
+                              isSelected: isSelected,
+                              onPressed: () {
                                 setState(() => _selectedFilter = category);
                               },
-                              child: PillButton(
-                                label: category.label,
-                                isSelected: isSelected,
-                              ),
                             ),
                           );
                         }).toList(),
@@ -185,6 +182,7 @@ class _ExpenseHistoryScreenState extends ConsumerState<ExpenseHistoryScreen> {
                     Column(
                       children: sortedDates.map((dateStr) {
                         final expenses = groupedByDate[dateStr]!;
+                        final dateLabel = _formatDate(dateStr);
                         final dayTotal = expenses.fold<double>(
                           0,
                           (sum, expense) => sum + expense.amount,
@@ -202,7 +200,7 @@ class _ExpenseHistoryScreenState extends ConsumerState<ExpenseHistoryScreen> {
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    dateStr,
+                                    dateLabel,
                                     style: Theme.of(context)
                                         .textTheme
                                         .labelSmall
@@ -213,7 +211,7 @@ class _ExpenseHistoryScreenState extends ConsumerState<ExpenseHistoryScreen> {
                                   ),
                                   AccessibleAmount(
                                     amount: dayTotal,
-                                    label: 'Total expenses for $dateStr',
+                                    label: 'Total expenses for $dateLabel',
                                     currency: 'TZS',
                                     child: Text(
                                       '-${dayTotal.toStringAsFixed(0)} TZS',
@@ -232,88 +230,94 @@ class _ExpenseHistoryScreenState extends ConsumerState<ExpenseHistoryScreen> {
 
                             // Expense items
                             ...expenses.map((expense) {
-                              return GestureDetector(
-                                onLongPress: () {
-                                  _showExpenseOptions(context, expense);
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: AppSpacing.md,
-                                    horizontal: AppSpacing.md,
-                                  ),
-                                  margin: const EdgeInsets.only(
-                                    bottom: AppSpacing.sm,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.surface,
-                                    borderRadius:
-                                        BorderRadius.circular(AppRadius.md),
-                                    border: Border.all(color: AppTheme.border),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      // Category icon + name
-                                      Row(
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: AppSpacing.md,
+                                  horizontal: AppSpacing.md,
+                                ),
+                                margin: const EdgeInsets.only(
+                                  bottom: AppSpacing.sm,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.surface,
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.md),
+                                  border: Border.all(color: AppTheme.border),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Row(
                                         children: [
                                           AccessibleIcon(
-                                            icon: expense.category.emoji,
+                                            icon: _categoryIcon(
+                                              expense.category,
+                                            ),
                                             label: expense.category.label,
-                                            child: Text(
-                                              expense.category.emoji,
-                                              style:
-                                                  const TextStyle(fontSize: 18),
+                                            child: Icon(
+                                              _categoryIcon(expense.category),
+                                              size: 18,
+                                              color: AppTheme.textMuted,
                                             ),
                                           ),
                                           const SizedBox(width: AppSpacing.sm),
-                                          Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                expense.category.label,
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .labelSmall,
-                                              ),
-                                              if (expense.note != null &&
-                                                  expense.note!.isNotEmpty)
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
                                                 Text(
-                                                  expense.note!,
+                                                  expense.category.label,
                                                   style: Theme.of(context)
                                                       .textTheme
-                                                      .bodySmall
-                                                      ?.copyWith(
-                                                        color:
-                                                            AppTheme.textMuted,
-                                                        fontSize: 11,
-                                                      ),
+                                                      .labelSmall,
                                                 ),
-                                            ],
+                                                if (expense.note != null &&
+                                                    expense.note!.isNotEmpty)
+                                                  Text(
+                                                    expense.note!,
+                                                    style: Theme.of(context)
+                                                        .textTheme
+                                                        .bodySmall
+                                                        ?.copyWith(
+                                                          color: AppTheme
+                                                              .textMuted,
+                                                          fontSize: 11,
+                                                        ),
+                                                  ),
+                                              ],
+                                            ),
                                           ),
                                         ],
                                       ),
-
-                                      // Amount
-                                      AccessibleAmount(
-                                        amount: expense.amount,
-                                        label:
-                                            'Expense amount ${expense.amount.toStringAsFixed(0)} Tanzanian Shillings',
-                                        currency: 'TZS',
-                                        child: Text(
-                                          '-${expense.amount.toStringAsFixed(0)} TZS',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodySmall
-                                              ?.copyWith(
-                                                color: AppTheme.danger,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                        ),
+                                    ),
+                                    AccessibleAmount(
+                                      amount: expense.amount,
+                                      label:
+                                          'Expense amount ${expense.amount.toStringAsFixed(0)} Tanzanian Shillings',
+                                      currency: 'TZS',
+                                      child: Text(
+                                        '-${expense.amount.toStringAsFixed(0)} TZS',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              color: AppTheme.danger,
+                                              fontWeight: FontWeight.w700,
+                                            ),
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                    IconButton(
+                                      onPressed: () =>
+                                          _showExpenseOptions(context, expense),
+                                      icon: const Icon(
+                                        Icons.more_horiz,
+                                        size: 18,
+                                        color: AppTheme.textMuted,
+                                      ),
+                                      tooltip: 'Expense actions',
+                                    ),
+                                  ],
                                 ),
                               );
                             }).toList(),
@@ -357,36 +361,59 @@ class _ExpenseHistoryScreenState extends ConsumerState<ExpenseHistoryScreen> {
   }
 
   Color _getStatusColor(double spent, double budget) {
+    if (budget <= 0) return AppTheme.textMuted;
     final percentage = spent / budget;
     if (percentage >= 1.0) return AppTheme.danger;
     if (percentage >= 0.8) return AppTheme.warn;
     return AppTheme.accent;
   }
 
-  String _formatDate(DateTime date) {
-    final now = DateTime.now();
-    final yesterday = DateTime.now().subtract(const Duration(days: 1));
-
-    if (date.year == now.year &&
-        date.month == now.month &&
-        date.day == now.day) {
-      return 'Today';
-    } else if (date.year == yesterday.year &&
-        date.month == yesterday.month &&
-        date.day == yesterday.day) {
-      return 'Yesterday';
-    } else {
-      return 'Mon, 20 Nov'; // Simplified for demo; use intl package in real app
+  IconData _categoryIcon(ExpenseCategory category) {
+    switch (category) {
+      case ExpenseCategory.food:
+        return Icons.restaurant_outlined;
+      case ExpenseCategory.transport:
+        return Icons.directions_bus_outlined;
+      case ExpenseCategory.academic:
+        return Icons.menu_book_outlined;
+      case ExpenseCategory.personal:
+        return Icons.person_outline;
+      case ExpenseCategory.other:
+        return Icons.category_outlined;
     }
   }
 
-  DateTime _parseDate(String dateStr) {
-    if (dateStr == 'Today') return DateTime.now();
-    if (dateStr == 'Yesterday') {
-      return DateTime.now().subtract(const Duration(days: 1));
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final yesterday = now.subtract(const Duration(days: 1));
+    final normalized = DateTime(date.year, date.month, date.day);
+
+    if (normalized == DateTime(now.year, now.month, now.day)) {
+      return 'Today';
     }
-    // Parse "Mon, 20 Nov" format (simplified)
-    return DateTime(2024, 11, 20);
+
+    if (normalized ==
+        DateTime(yesterday.year, yesterday.month, yesterday.day)) {
+      return 'Yesterday';
+    }
+
+    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    return '${weekdays[normalized.weekday - 1]}, ${normalized.day} ${months[normalized.month - 1]}';
   }
 
   void _showExpenseOptions(BuildContext context, Expense expense) {
@@ -411,11 +438,18 @@ class _ExpenseHistoryScreenState extends ConsumerState<ExpenseHistoryScreen> {
             ListTile(
               leading: const Icon(Icons.edit),
               title: const Text('Edit'),
-              onTap: () {
+              onTap: () async {
                 Navigator.pop(sheetContext);
+
+                final updated =
+                    await context.push<bool>('/edit-expense', extra: expense);
+
+                if (!mounted || updated != true) return;
+
                 messenger.showSnackBar(
                   const SnackBar(
-                    content: Text('Edit expense is coming soon'),
+                    content: Text('Expense updated successfully'),
+                    backgroundColor: AppTheme.accent,
                   ),
                 );
               },

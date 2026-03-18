@@ -94,9 +94,11 @@ class _ProtectionFloorsScreenState
     }
 
     final savingsHeadroom = ((budget.savingsTotal - _savingsFloor)
-        .clamp(0, double.infinity) as double);
+        .clamp(0, double.infinity)
+        .toDouble());
     final emergencyHeadroom = ((budget.emergencyTotal - _emergencyFloor)
-        .clamp(0, double.infinity) as double);
+        .clamp(0, double.infinity)
+        .toDouble());
 
     return Scaffold(
       backgroundColor: AppTheme.bgPrimary,

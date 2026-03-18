@@ -47,13 +47,15 @@ class _AdminExpenseLogScreenState extends ConsumerState<AdminExpenseLogScreen> {
             child: Row(
               children: [
                 _buildCategoryChip('All', _selectedCategory == 'All'),
-                ...ExpenseCategory.values.map(
-                  (cat) => Padding(
-                    padding: const EdgeInsets.only(left: AppSpacing.xs),
-                    child: _buildCategoryChip(
-                        cat.label, _selectedCategory == cat.label),
-                  ),
-                ),
+                ...ExpenseCategory.values
+                    .where((cat) => cat != ExpenseCategory.other)
+                    .map(
+                      (cat) => Padding(
+                        padding: const EdgeInsets.only(left: AppSpacing.xs),
+                        child: _buildCategoryChip(
+                            cat.label, _selectedCategory == cat.label),
+                      ),
+                    ),
               ],
             ),
           ),
@@ -190,13 +192,23 @@ class _AdminExpenseLogScreenState extends ConsumerState<AdminExpenseLogScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    expense.category.label,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.textPrimary,
-                    ),
+                  Row(
+                    children: [
+                      Icon(
+                        _categoryIcon(expense.category),
+                        size: 15,
+                        color: AppTheme.textMuted,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        expense.category.label,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                    ],
                   ),
                   if (expense.note != null && expense.note!.isNotEmpty)
                     Padding(
@@ -250,5 +262,20 @@ class _AdminExpenseLogScreenState extends ConsumerState<AdminExpenseLogScreen> {
         ],
       ),
     );
+  }
+
+  IconData _categoryIcon(ExpenseCategory category) {
+    switch (category) {
+      case ExpenseCategory.food:
+        return Icons.restaurant_outlined;
+      case ExpenseCategory.transport:
+        return Icons.directions_bus_outlined;
+      case ExpenseCategory.academic:
+        return Icons.menu_book_outlined;
+      case ExpenseCategory.personal:
+        return Icons.person_outline;
+      case ExpenseCategory.other:
+        return Icons.category_outlined;
+    }
   }
 }

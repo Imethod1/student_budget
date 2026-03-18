@@ -67,6 +67,31 @@ class ExpenseService {
     await _client.dio.delete('/expenses/$expenseId');
   }
 
+  /// Update an existing expense by ID.
+  Future<Expense> updateExpense({
+    required String expenseId,
+    double? amount,
+    ExpenseCategory? category,
+    String? note,
+    DateTime? date,
+  }) async {
+    final payload = <String, dynamic>{};
+
+    if (amount != null) payload['amount'] = amount;
+    if (category != null) payload['category'] = category.name;
+    if (note != null) payload['note'] = note;
+    if (date != null) {
+      payload['expense_date'] = date.toIso8601String().split('T').first;
+      payload['expense_time'] =
+          '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}:00';
+    }
+
+    final response =
+        await _client.dio.put('/expenses/$expenseId', data: payload);
+    final data = response.data as Map<String, dynamic>;
+    return Expense.fromJson(data['expense'] as Map<String, dynamic>);
+  }
+
   /// Weekly summary for a given budget.
   Future<Map<String, dynamic>> getWeeklySummary({
     required String budgetId,
@@ -90,5 +115,40 @@ class ExpenseService {
       queryParameters: {'budgetId': budgetId},
     );
     return response.data as Map<String, dynamic>;
+  }
+
+  /// Record an emergency fund withdrawal.
+  Future<EmergencyWithdrawal> recordEmergencyWithdrawal({
+    required String budgetId,
+    required double amount,
+    required WithdrawalReason reason,
+    String? notes,
+  }) async {
+    final response = await _client.dio.post(
+      '/budget/$budgetId/emergency-withdrawal',
+      data: {
+        'amount': amount,
+        'reason': reason.name,
+        'notes': notes,
+      },
+    );
+    final data = response.data as Map<String, dynamic>;
+    return EmergencyWithdrawal.fromJson(
+      data['withdrawal'] as Map<String, dynamic>,
+    );
+  }
+
+  /// Fetch emergency withdrawals for a budget.
+  Future<List<EmergencyWithdrawal>> getEmergencyWithdrawals({
+    required String budgetId,
+  }) async {
+    final response = await _client.dio.get(
+      '/budget/$budgetId/emergency-withdrawals',
+    );
+    final data = response.data as Map<String, dynamic>;
+    final list = data['withdrawals'] as List<dynamic>? ?? [];
+    return list
+        .map((e) => EmergencyWithdrawal.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 }

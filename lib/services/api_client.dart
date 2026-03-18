@@ -1,11 +1,28 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Base URL of the Node.js backend.
-/// - Android emulator   → http://10.0.2.2:3001/api
-/// - iOS simulator/web  → http://localhost:3001/api
-/// - Physical device    → http://<your-local-ip>:3001/api
-const String kApiBaseUrl = 'http://10.0.2.2:3001/api';
+/// Override with:
+///   flutter run --dart-define=API_BASE_URL=http://127.0.0.1:3001/api
+///
+/// Defaults:
+/// - Android emulator   -> http://10.0.2.2:3001/api
+/// - Web/desktop        -> http://127.0.0.1:3001/api
+/// - Physical device    -> use --dart-define or adb reverse + 127.0.0.1
+const String _kApiBaseUrlOverride = String.fromEnvironment('API_BASE_URL');
+
+String get kApiBaseUrl {
+  if (_kApiBaseUrlOverride.isNotEmpty) {
+    return _kApiBaseUrlOverride;
+  }
+
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    return 'http://10.0.2.2:3001/api';
+  }
+
+  return 'http://127.0.0.1:3001/api';
+}
 
 class ApiClient {
   ApiClient._();

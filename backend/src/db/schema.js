@@ -39,6 +39,10 @@ CREATE TABLE IF NOT EXISTS budgets (
   future_income DECIMAL(12, 2),
   future_income_week INTEGER,
   future_income_certainty VARCHAR(50),
+  previous_budget_id INTEGER REFERENCES budgets(id) ON DELETE SET NULL,
+  savings_carried_forward DECIMAL(12, 2) DEFAULT 0,
+  emergency_carried_forward DECIMAL(12, 2) DEFAULT 0,
+  total_emergency_withdrawals DECIMAL(12, 2) DEFAULT 0,
   emergency_fund DECIMAL(12, 2) NOT NULL,
   savings_fund DECIMAL(12, 2) NOT NULL,
   food_allocation DECIMAL(12, 2),
@@ -65,6 +69,21 @@ CREATE TABLE IF NOT EXISTS expenses (
   expense_date DATE NOT NULL,
   expense_time TIME,
   week_number INTEGER,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ============ EMERGENCY WITHDRAWALS TABLE ============
+CREATE TABLE IF NOT EXISTS emergency_withdrawals (
+  id SERIAL PRIMARY KEY,
+  budget_id INTEGER NOT NULL REFERENCES budgets(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  amount DECIMAL(12, 2) NOT NULL CHECK (amount > 0),
+  reason VARCHAR(100) NOT NULL,
+  notes TEXT,
+  withdrawn_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  is_approved BOOLEAN NOT NULL DEFAULT true,
+  approved_by VARCHAR(255),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -134,17 +153,34 @@ CREATE TABLE IF NOT EXISTS backup_history (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- ============ SAFE ALTERS FOR EXISTING BUDGET TABLES ============
+ALTER TABLE budgets
+  ADD COLUMN IF NOT EXISTS previous_budget_id INTEGER REFERENCES budgets(id) ON DELETE SET NULL;
+
+ALTER TABLE budgets
+  ADD COLUMN IF NOT EXISTS savings_carried_forward DECIMAL(12, 2) DEFAULT 0;
+
+ALTER TABLE budgets
+  ADD COLUMN IF NOT EXISTS emergency_carried_forward DECIMAL(12, 2) DEFAULT 0;
+
+ALTER TABLE budgets
+  ADD COLUMN IF NOT EXISTS total_emergency_withdrawals DECIMAL(12, 2) DEFAULT 0;
+
 -- ============ CREATE INDEXES ============
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_users_status ON users(status);
 CREATE INDEX IF NOT EXISTS idx_budgets_user_created ON budgets(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_budgets_status ON budgets(status);
+CREATE INDEX IF NOT EXISTS idx_budgets_previous_budget_id ON budgets(previous_budget_id);
 CREATE INDEX IF NOT EXISTS idx_expenses_budget_id ON expenses(budget_id);
 CREATE INDEX IF NOT EXISTS idx_expenses_user_id ON expenses(user_id);
 CREATE INDEX IF NOT EXISTS idx_expenses_expense_date ON expenses(expense_date);
 CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category);
 CREATE INDEX IF NOT EXISTS idx_expenses_user_date ON expenses(user_id, expense_date);
 CREATE INDEX IF NOT EXISTS idx_expenses_budget_week ON expenses(budget_id, week_number);
+CREATE INDEX IF NOT EXISTS idx_emergency_withdrawals_budget ON emergency_withdrawals(budget_id);
+CREATE INDEX IF NOT EXISTS idx_emergency_withdrawals_user ON emergency_withdrawals(user_id);
+CREATE INDEX IF NOT EXISTS idx_emergency_withdrawals_withdrawn_at ON emergency_withdrawals(withdrawn_at);
 CREATE INDEX IF NOT EXISTS idx_admin_users_email ON admin_users(email);
 CREATE INDEX IF NOT EXISTS idx_activity_logs_admin_id ON activity_logs(admin_id);
 CREATE INDEX IF NOT EXISTS idx_activity_logs_target_user_id ON activity_logs(target_user_id);

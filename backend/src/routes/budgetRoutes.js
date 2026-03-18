@@ -9,6 +9,14 @@ router.use(verifyToken);
 // Budget CRUD
 router.post('/', budgetController.createBudget);
 router.get('/current', budgetController.getCurrentBudget);
+router.post(
+	'/:budgetId/emergency-withdrawal',
+	budgetController.recordEmergencyWithdrawal
+);
+router.get(
+	'/:budgetId/emergency-withdrawals',
+	budgetController.getEmergencyWithdrawals
+);
 router.put('/:budgetId', budgetController.updateBudget);
 router.get('/', budgetController.getBudgetHistory);
 
